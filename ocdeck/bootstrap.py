@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,8 @@ from .common import atomic_json, home, read_json
 
 WINDOWS_TASK = "AgentStreamDeck Broker"
 LINUX_SERVICE = "agentstreamdeck.service"
+MACOS_LABEL = "com.agentstreamdeck.broker"
+MACOS_PLIST = MACOS_LABEL + ".plist"
 
 
 def _source():
@@ -85,6 +88,47 @@ def _linux(root, start=True, runner=None):
     return {"kind": "systemd-user", "name": LINUX_SERVICE, "unit": str(unit)}
 
 
+def macos_plist_path():
+    return Path.home() / "Library" / "LaunchAgents" / MACOS_PLIST
+
+
+def _macos(root, start=True, runner=None):
+    execute = runner or subprocess.run
+    plist = macos_plist_path()
+    plist.parent.mkdir(parents=True, exist_ok=True)
+    plist.write_bytes(
+        plistlib.dumps(
+            {
+                "Label": MACOS_LABEL,
+                "ProgramArguments": [sys.executable, "-m", "ocdeck", "broker"],
+                "WorkingDirectory": str(root),
+                "EnvironmentVariables": {"OCDECK_HOME": str(root)},
+                "RunAtLoad": True,
+                "KeepAlive": True,
+                "ThrottleInterval": 2,
+            }
+        )
+    )
+    domain = f"gui/{os.getuid()}"
+    # Replace any previous registration before loading the refreshed plist.
+    execute(
+        ["launchctl", "bootout", domain + "/" + MACOS_LABEL],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if start:
+        result = execute(
+            ["launchctl", "bootstrap", domain, str(plist)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if result.returncode:
+            raise RuntimeError((result.stderr or result.stdout or "launchd agent registration failed")[-2000:])
+    return {"kind": "launch-agent", "name": MACOS_LABEL, "plist": str(plist)}
+
+
 def install(start=True, install_opencode=True, runner=None):
     root = home()
     root.mkdir(parents=True, exist_ok=True)
@@ -101,6 +145,8 @@ def install(start=True, install_opencode=True, runner=None):
     atomic_json(root / "install.json", info)
     if os.name == "nt":
         startup = _windows(root, start, runner)
+    elif sys.platform == "darwin":
+        startup = _macos(root, start, runner)
     elif sys.platform.startswith("linux"):
         startup = _linux(root, start, runner)
     else:

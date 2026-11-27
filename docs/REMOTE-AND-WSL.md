@@ -12,7 +12,7 @@ The broker validates native local process IDs and creation timestamps. A process
 | VS Code Copilot | Preview workspace hooks; window focus, no exact chat selector |
 | Native Linux | User systemd startup and broker/rendering; no desktop focus |
 | WSL, Docker or SSH guest runtime | Cross-environment identity/transport relay not implemented |
-| macOS | No supported automatic startup/focus workflow documented |
+| macOS | LaunchAgent startup, Terminal.app managed launches and System Events focus; needs Input Monitoring, Accessibility and Automation grants |
 | Local CLI calling a remote model API | Observed local CLI remains local; model host does not change process identity |
 | Multiple clients on one OpenCode server | Not independently mapped by default process-wide adapter |
 

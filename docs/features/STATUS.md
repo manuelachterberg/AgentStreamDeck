@@ -19,7 +19,7 @@ These colors describe the classic palette. Themes can change colors; keep status
 
 OpenCode keeps sets of permission/question identities and can provide a complete count. Supported artwork shows 1–9 or `9+`. Native hook profiles expose `pending: null` in public status because their total is unknown. Paired question IDs may still establish INPUT and support request-specific notifications without proving a complete count.
 
-Codex can report an observed approval request with an unknown count. Claude questions can use paired AskUserQuestion IDs. Unpaired Claude/Gemini permission notifications become unknown. Copilot and Cursor have activity-only limitations. A green key is not a universal guarantee that the agent needs no response.
+Codex can report an observed approval request with an unknown count. Claude questions can use paired AskUserQuestion IDs. Copilot can report its `ask_user` tool as INPUT without a count or request-specific notification; Cursor remains activity-only. Unpaired Claude/Gemini permission notifications become unknown. A green key is not a universal guarantee that the agent needs no response.
 
 ## Assignment, capacity and cleanup
 

@@ -59,6 +59,10 @@ launcher when you want to focus an interactive agent. In Windows Terminal, retai
 The updated fallback attaches both GUI threads and checks keyboard focus as well
 as foreground ownership. Restart the broker after updating its source code.
 
+## macOS: display works but key presses do nothing
+
+macOS delivers no HID input reports until the terminal application running the broker has the Input Monitoring grant. Open System Settings > Privacy & Security > Input Monitoring, enable the terminal app (in the file dialog use Cmd+Shift+G and `/System/Applications/Utilities/Terminal.app` for Terminal), then quit and reopen the terminal if macOS asks. Confirm with `python -m ocdeck status --json`: `device.input_events` must rise when you press a key. Window focus itself additionally needs the Accessibility and Automation grants in the [focus guide](features/FOCUS.md).
+
 
 ## More diagnostic references
 

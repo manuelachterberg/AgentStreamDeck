@@ -21,9 +21,9 @@ The installer merges `.github/hooks/agentdeck-copilot-cli.json` and records owne
 
 ## What the key tells you
 
-This adapter reports activity only where the native payload does not provide paired request IDs. A busy key can still correspond to an approval wait. Inspect the Copilot terminal when progress pauses.
+This adapter cannot identify approval waits without paired request IDs, so a busy key can still correspond to an approval wait. The `ask_user` tool is recognized separately as INPUT while Copilot waits for a reply. Inspect the Copilot terminal when progress pauses.
 
-Public hook slots expose `pending: null` because a complete pending total is unknown. Normal start/turn-end events establish idle, prompt/tool activity establishes running, and absent or untrustworthy state remains unknown. Post-tool events do not mean the entire agent is idle.
+Public hook slots expose `pending: null` because a complete pending total is unknown. The `ask_user` tool establishes INPUT while Copilot waits for a reply, even when the hook payload has no request ID; no exact count or request-specific notification is claimed. Normal start/turn-end events establish idle, prompt/tool activity establishes running, and absent or untrustworthy state remains unknown. Other post-tool events do not mean the entire agent is idle.
 
 ## Exact installed event mapping
 

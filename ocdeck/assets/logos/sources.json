@@ -19,6 +19,16 @@
     "source_sha256": "5e7cfecaa53f4f65a313fe89b0f389548126544a78fad8489510c70ae641a4a1",
     "png_sha256": "a77c8a62f06cd08f1da2bf49bd2412433409e1826ab2b6213414080169a332ad"
   },
+  "langdock": {
+    "url": "user-provided:images/langdocklogo.png",
+    "source_sha256": "eb6b663e6e640d7bb059fcce76b28acaad7115fdd1fc5defbba050dc47181823",
+    "png_sha256": "eb6b663e6e640d7bb059fcce76b28acaad7115fdd1fc5defbba050dc47181823"
+  },
+  "hermes": {
+    "url": "https://github.com/NousResearch/hermes-agent/blob/3b421578588243f920886e6fe79a6faa87ea026e/apps/desktop/assets/icon.png",
+    "source_sha256": "2e69dd9a8a1d3f9e3f627efc37102aed416f703e22f599e31c5d86b212a4d6de",
+    "png_sha256": "2e69dd9a8a1d3f9e3f627efc37102aed416f703e22f599e31c5d86b212a4d6de"
+  },
   "copilot": {
     "url": "https://raw.githubusercontent.com/primer/octicons/main/icons/copilot-24.svg",
     "source_sha256": "eeafb3c2f333e04ccf7d031ae215f7adafaed4c6352556b0bf79496e048bcdd7",

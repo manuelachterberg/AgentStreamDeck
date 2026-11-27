@@ -35,6 +35,19 @@ def _remove_startup(root):
         script = SOURCE / "scripts" / "Remove-Integration.ps1"
         subprocess.run(["powershell.exe", "-NoProfile", "-File", str(script), "-Data", str(root)], check=True)
         return
+    if sys.platform == "darwin":
+        from .bootstrap import MACOS_LABEL, macos_plist_path
+
+        plist = macos_plist_path()
+        if plist.exists():
+            subprocess.run(
+                ["launchctl", "bootout", f"gui/{os.getuid()}/{MACOS_LABEL}"],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            plist.unlink(missing_ok=True)
+        return
     if sys.platform.startswith("linux"):
         unit = Path.home() / ".config" / "systemd" / "user" / "agentstreamdeck.service"
         if unit.exists():

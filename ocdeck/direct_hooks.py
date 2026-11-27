@@ -5,12 +5,14 @@ import time
 from pathlib import Path
 
 from .focus import capture_window
+from .hermes_tui import session_token
 
 PROFILES = {
     "codex": "Codex",
     "claude": "Claude",
     "copilot-cli": "Copilot CLI",
     "copilot-vscode": "Copilot VS Code",
+    "hermes": "Hermes",
     "gemini": "Gemini",
     "cursor": "Cursor CLI",
 }
@@ -48,7 +50,10 @@ class DirectHooks:
     def _register(self, profile, session, parent_pid, cwd):
         key = self.key(profile, session)
         state = self.states.get(key)
-        if state and self.registry.probe(state["process"]) is not True:
+        if state and (
+            self.registry.probe(state["process"]) is not True
+            or (profile == "hermes" and state["process"]["pid"] != parent_pid)
+        ):
             self.registry.remove(key)
             self.states.pop(key, None)
             state = None
@@ -56,12 +61,12 @@ class DirectHooks:
             self.registry.upsert(state["registration"])
             return key, state
         process = _identity(parent_pid)
-        window = capture_window(process["pid"])
+        window = {} if profile == "hermes" else capture_window(process["pid"])
         project = Path(str(cwd or ".")).name or PROFILES[profile]
         registration = {
             "id": key,
             "process": process,
-            "windowToken": "",
+            "windowToken": session_token(session) if profile == "hermes" else "",
             "harness": profile,
             "label": f"{PROFILES[profile]}:{project}",
             "eventDriven": True,
@@ -115,8 +120,11 @@ class DirectHooks:
         elif action == "tool":
             state["status"] = "busy"
             state["input"] = False
-            if question and request:
-                state["pending"].add(request)
+            if question:
+                if request:
+                    state["pending"].add(request)
+                else:
+                    state["input"] = True
             state["detail"] = ""
         elif action == "result":
             state["status"] = "busy"

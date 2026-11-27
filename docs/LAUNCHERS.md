@@ -2,12 +2,12 @@
 
 [Project overview](../README.md) · [Documentation index](README.md)
 
-Normal monitoring uses the global OpenCode plugin or project-native hooks and your existing launch command. A custom local-model BAT file can keep running normally after hook installation. Managed launchers are compatibility helpers when you specifically want a supervisor-owned Windows Terminal window.
+Normal monitoring uses the global OpenCode plugin or project-native hooks and your existing launch command. A custom local-model BAT file can keep running normally after hook installation. Managed launchers are compatibility helpers when you specifically want a supervisor-owned terminal window: Windows Terminal on Windows, Terminal.app on macOS.
 
 ## Setup and current limitations
 
 1. Follow [first run](FIRST-RUN.md) to install the broker and your project hooks.
-2. Install Windows Terminal for a dedicated managed window. Use one harness per OS window.
+2. Install Windows Terminal for a dedicated managed window on Windows; macOS uses the built-in Terminal.app. Use one harness per OS window — a terminal application with several windows is reported as ambiguous instead of focusing a possibly wrong one.
 3. For hook harnesses, optionally use `python -m ocdeck start --profile claude`, or pass a synchronous existing script through `--launcher`.
 4. OpenCode managed launch/route/worker paths still expect legacy install.json metadata with an `opencode` executable entry. Fresh plugin-first setup does not create that entry, and the worker reads it even when a launcher override is supplied. On a fresh install, launch OpenCode or your OpenCode BAT normally. The OpenCode wrapper examples below apply only to a legacy installation that already has valid metadata.
 

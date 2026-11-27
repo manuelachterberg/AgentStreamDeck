@@ -26,6 +26,7 @@ def main():
     sub.add_parser("stop")
     sub.add_parser("devices")
     sub.add_parser("hardware-check")
+    sub.add_parser("langdock-install", help="Install the local Vivaldi native-messaging host for Langdock")
     doctor = sub.add_parser("doctor")
     doctor.add_argument("--project", default=".")
     doctor.add_argument("--no-device", action="store_true")
@@ -76,8 +77,8 @@ def main():
         target.add_argument("--preset", choices=list(PRESETS))
         target.add_argument("--alias")
         for name, choices in {
-            "text-effect": ["none", "scroll", "shimmer"],
-            "text-size": ["small", "normal", "large"],
+            "text-effect": ["none", "scroll", "ticker", "shimmer"],
+            "text-size": ["small", "normal", "large", "xlarge"],
             "text-align": ["left", "center", "right"],
             "badge": ["dot", "ring", "pill"],
             "border": ["solid", "double", "corners", "none"],
@@ -94,6 +95,7 @@ def main():
             )
         target.add_argument("--custom-text")
         target.add_argument("--show-slot", action=argparse.BooleanOptionalAction, default=None)
+        target.add_argument("--logo-background", action=argparse.BooleanOptionalAction, default=None)
         target.add_argument("--speed", type=float)
         target.add_argument("--intensity", type=float)
         target.add_argument("--brightness", type=float, help="Per-button image brightness, 0.15..1")
@@ -113,6 +115,10 @@ def main():
             from .controls_cli import run
 
             return run(args)
+        elif args.command == "langdock-install":
+            from .langdock import install
+
+            print(f"Load this unpacked extension in Vivaldi: {install()}")
         elif args.command == "doctor":
             from .diagnostics import doctor
 

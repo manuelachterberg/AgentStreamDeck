@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "AgentStreamDeck for Langdock",
+  "version": "1.0.0",
+  "description": "Shows local Langdock chat status on AgentStreamDeck without sending chat contents.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyBZh9mgOGOhJAhWB7qvX+8pw3URIFDWFfQ/qDb0yEmBNS/V3JHY6ndE93TkuiZZVct9zOY52WVtsH0CG7EpvFNfHGEUYl4KlL8tnc0nblMf5ihTGvpv1Y6MyEZSolLYIAambfbIvwUJ6Son2KoAVz2hy4u+v9EOGkzWKb/yS4t5zEH0cXFiYkqKP6N26VROkwW5Q41vqzKIapYudKWHYb6cC8GnxLUacEHtJ8++TouHb5eT9sRcUcUHZXHRFQ40Pvs9F25dbzxNM9BRgbu/e9yjVuwOfWaboYgVkym7NuFk/aYO7WrRRUR+N/zVk8ZGUGYiljZMESdudID79//JRhwIDAQAB",
+  "permissions": ["nativeMessaging"],
+  "host_permissions": ["https://app.langdock.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://app.langdock.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

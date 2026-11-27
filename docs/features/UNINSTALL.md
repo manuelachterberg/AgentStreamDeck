@@ -14,7 +14,7 @@ The command consults recorded projects and scans supplied roots for receipts, sk
 | Component | Removal behavior |
 |---|---|
 | Native project hooks | Removes entries matching owned receipts; preserves unrelated hooks/settings |
-| Startup | Removes owned Windows task or Linux user service |
+| Startup | Removes owned Windows task, Linux user service or macOS LaunchAgent |
 | OpenCode integration | Removes owned server/TUI integration and applicable legacy shims |
 | Notification identity | Removes the owned Windows registration |
 | Local config/token metadata | Moves under timestamped backups |

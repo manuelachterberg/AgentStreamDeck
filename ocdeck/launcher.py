@@ -1,12 +1,29 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
 import time
 import uuid
 from .common import home, atomic_json, read_json, identity, request
+
+
+def terminal_window(command, cwd):
+    """Open a dedicated Terminal.app window running command; arguments are shell-quoted, never interpolated."""
+    if not shutil.which("osascript"):
+        raise RuntimeError("macOS terminal launches require osascript")
+    line = " ".join(shlex.quote(str(part)) for part in command)
+    script = (
+        "on run argv\n"
+        'tell application "Terminal"\n'
+        'do script ("cd " & quoted form of (item 2 of argv) & " && " & (item 1 of argv))\n'
+        "activate\n"
+        "end tell\n"
+        "end run"
+    )
+    subprocess.Popen(["osascript", "-e", script, line, str(cwd)], close_fds=True)
 
 
 def route(args):
@@ -65,26 +82,33 @@ def route(args):
 
 
 def launch(args, cwd=None, executable=None):
-    if os.name != "nt":
-        raise RuntimeError("Managed launcher requires Windows; see docs/REMOTE-AND-WSL.md")
+    if os.name != "nt" and sys.platform != "darwin":
+        raise RuntimeError("Managed launcher requires Windows Terminal or macOS Terminal; see docs/REMOTE-AND-WSL.md")
     root = home()
     install = read_json(root / "install.json")
     if not isinstance(install, dict):
         raise RuntimeError("Run scripts/Install.ps1 first")
     if not install:
         raise RuntimeError("Run scripts/Install.ps1 first")
-    executable = shutil.which(executable) if executable else install["opencode"]
+    executable = shutil.which(executable) if executable else (install.get("opencode") or shutil.which("opencode"))
     if not executable:
         raise RuntimeError("Launcher executable not found")
-    wt = shutil.which("wt.exe")
-    if not wt:
-        raise RuntimeError("Windows Terminal (wt.exe) is required for managed windows")
     key = str(uuid.uuid4())
     spec = root / "launches" / (key + ".json")
     token = "OpenCode [" + key + "]"
     atomic_json(
         spec, {"id": key, "args": args, "cwd": cwd or os.getcwd(), "windowToken": token, "executable": executable}
     )
+    if sys.platform == "darwin":
+        try:
+            terminal_window([sys.executable, "-m", "ocdeck", "worker", str(spec)], cwd or os.getcwd())
+        except Exception:
+            spec.unlink(missing_ok=True)
+            raise
+        return
+    wt = shutil.which("wt.exe")
+    if not wt:
+        raise RuntimeError("Windows Terminal (wt.exe) is required for managed windows")
     subprocess.Popen(
         [
             wt,
@@ -125,23 +149,29 @@ def worker(spec_path):
     atomic_json(binding_path, reg)
     env = dict(os.environ, OCDECK_HOME=str(root), OCDECK_BINDING=str(binding_path))
     # Arguments are read from JSON by PowerShell, never interpolated into script text.
-    spec.setdefault("executable", install["opencode"])
+    spec.setdefault("executable", install.get("opencode"))
+    if not spec.get("executable"):
+        raise RuntimeError("Launcher executable not found")
     atomic_json(spec_path, spec)
-    process = subprocess.Popen(
-        [
-            "powershell.exe",
-            "-NoLogo",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            str(Path(install["source"]) / "scripts" / "Run-OpenCode.ps1"),
-            "-LaunchFile",
-            str(spec_path),
-        ],
-        cwd=spec["cwd"],
-        env=env,
-    )
+    if sys.platform == "darwin":
+        # Native argv execution; no shell script re-quotes managed arguments.
+        process = subprocess.Popen([spec["executable"], *spec["args"]], cwd=spec["cwd"], env=env)
+    else:
+        process = subprocess.Popen(
+            [
+                "powershell.exe",
+                "-NoLogo",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(Path(install["source"]) / "scripts" / "Run-OpenCode.ps1"),
+                "-LaunchFile",
+                str(spec_path),
+            ],
+            cwd=spec["cwd"],
+            env=env,
+        )
     try:
         while process.poll() is None:
             try:

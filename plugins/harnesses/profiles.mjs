@@ -18,12 +18,12 @@ export const profiles = {
     label: 'Copilot CLI', executable: 'copilot', config: '.github/hooks/agentdeck-copilot-cli.json', format: 'copilot',
     events: {sessionStart:'start', sessionEnd:'end', userPromptSubmitted:'busy', preToolUse:'tool',
       postToolUse:'result', postToolUseFailure:'result', agentStop:'idle', errorOccurred:'error'},
-    questions: [], // CLI payloads do not guarantee paired tool-call IDs.
+    questions: ['ask_user'],
   },
   'copilot-vscode': {
     label: 'Copilot VS Code', executable: 'code', config: '.github/hooks/agentdeck-copilot-vscode.json', format: 'vscode',
-    events: {SessionStart:'start', UserPromptSubmit:'busy', PreToolUse:'tool', PostToolUse:'result',
-      Stop:'idle', PreCompact:'busy'}, questions: [],
+    events: {SessionStart:'start', SessionEnd:'end', UserPromptSubmit:'busy', PreToolUse:'tool', PostToolUse:'result',
+      Stop:'idle', PreCompact:'busy'}, questions: ['ask_user'],
   },
   gemini: {
     label: 'Gemini', executable: 'gemini', config: '.gemini/settings.json', format: 'nested',
@@ -93,7 +93,10 @@ export class HookFacts {
     } else {
       s.status = 'busy';
       if (action === 'busy') s.pending.clear(); // New turn cancels unresolved prior-turn questions.
-      if (action === 'tool' && e.request && this.profile.questions.includes(e.tool)) s.pending.add(e.request);
+      if (action === 'tool' && this.profile.questions.includes(e.tool)) {
+        if (e.request) s.pending.add(e.request);
+        else s.inputNeeded = true;
+      }
       if (action === 'result' && e.request) s.pending.delete(e.request);
     }
   }

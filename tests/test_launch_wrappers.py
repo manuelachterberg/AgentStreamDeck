@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -16,6 +17,7 @@ class WrapperTests(unittest.TestCase):
             with (
                 patch.object(launcher, "home", return_value=root),
                 patch.object(launcher, "os", SimpleNamespace(name="nt")),
+                patch.object(launcher, "sys", SimpleNamespace(platform="win32", executable=sys.executable)),
                 patch.object(launcher.shutil, "which", side_effect=lambda x: x),
                 patch.object(launcher.subprocess, "Popen") as popen,
                 patch.object(launcher, "Path", Path),

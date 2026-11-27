@@ -25,7 +25,7 @@ Find a task, follow a guide, then use its related links for settings and impleme
 
 ## Integration setup
 
-[OpenCode](integrations/OPENCODE.md) · [Claude Code](integrations/CLAUDE.md) · [Codex CLI](integrations/CODEX.md) · [GitHub Copilot CLI](integrations/COPILOT-CLI.md) · [Copilot in VS Code](integrations/COPILOT-VSCODE.md) · [Gemini CLI](integrations/GEMINI.md) · [Cursor CLI](integrations/CURSOR.md).
+[OpenCode](integrations/OPENCODE.md) · [Claude Code](integrations/CLAUDE.md) · [Codex CLI](integrations/CODEX.md) · [GitHub Copilot CLI](integrations/COPILOT-CLI.md) · [Copilot in VS Code](integrations/COPILOT-VSCODE.md) · [Gemini CLI](integrations/GEMINI.md) · [Cursor CLI](integrations/CURSOR.md) · [Hermes](integrations/HERMES.md) · [Langdock](integrations/LANGDOCK.md).
 
 ## All feature guides
 

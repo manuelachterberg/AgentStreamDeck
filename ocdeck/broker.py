@@ -186,7 +186,12 @@ class Broker:
         if now - self.last_press.get(r["id"], -100) < 0.2:
             return {"ok": False, "reason": "Debounced"}
         self.last_press[r["id"]] = now
-        outcome = self.focus(r)
+        if r.get("harness") == "langdock":
+            from .langdock import focus as focus_langdock
+
+            outcome = focus_langdock(r, self.root)
+        else:
+            outcome = self.focus(r)
         if not outcome.get("ok"):
             outcome = {**outcome, "fix": message("AD006")}
         self.last_focus = {**outcome, "id": r["id"], "synthetic": synthetic, "time": time.time()}

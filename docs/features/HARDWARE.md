@@ -20,6 +20,8 @@ Detection is limited to product IDs mapped in the source. Stream Deck Plus dials
 4. Start the broker and inspect `python -m ocdeck status --json`.
 5. Press a physical button and confirm device.input_events increases.
 
+On macOS the deck reports as a Consumer Control HID device, so key presses only reach the broker after the terminal application running it has the Input Monitoring grant: System Settings > Privacy & Security > Input Monitoring > enable the terminal app (Terminal lives under /System/Applications/Utilities; use Cmd+Shift+G in the file dialog). Without the grant the display works normally while presses silently never arrive — no error is shown. macOS may ask to quit and reopen the terminal after granting.
+
 The competing-process guard is conservative: it cannot know which USB device Elgato owns. `allow_elgato: true` only bypasses the guard; it does not provide shared USB ownership. Leave it false for ordinary use.
 
 ## Physical diagnostics and recovery

@@ -21,6 +21,7 @@ python -m ocdeck appearance --help
 | [`stop`](#stop) | Request graceful shutdown of the running broker. |
 | [`devices`](#devices) | Enumerate supported USB devices, model, key count and serial information without starting a renderer.. |
 | [`hardware-check`](#hardware-check) | Run an interactive physical image/key diagnostic. |
+| [`langdock-install`](#langdock-install) | Install the local Vivaldi native-messaging bridge for Langdock. |
 | [`doctor`](#doctor) | Run diagnostic checks for the selected project. |
 | [`report`](#report) | Write a scrubbed diagnostic ZIP. |
 | [`uninstall`](#uninstall) | Remove owned startup/integrations and back up local configuration. |
@@ -74,6 +75,16 @@ python -m ocdeck broker [-h] [--mock]
 | Argument | Default | Accepted values / type |
 |---|---|---|
 | `--mock` | `False` | toggle |
+
+## langdock-install
+
+Install the per-user macOS Vivaldi native host and print the unpacked extension
+directory. Load the extension and reload Langdock pages as described in the
+[Langdock guide](integrations/LANGDOCK.md).
+
+```text
+python -m ocdeck langdock-install
+```
 
 ## install
 
@@ -306,8 +317,8 @@ Render a six-key GIF with sample running/idle/input/unknown/ready states. Explic
 ```text
 python -m ocdeck preview [-h] [--output OUTPUT]
                       [--preset {studio,neon,focus,readable,marquee}]
-                      [--alias ALIAS] [--text-effect {none,scroll,shimmer}]
-                      [--text-size {small,normal,large}]
+                      [--alias ALIAS] [--text-effect {none,scroll,ticker,shimmer}]
+                      [--text-size {small,normal,large,xlarge}]
                       [--text-align {left,center,right}]
                       [--badge {dot,ring,pill}]
                       [--border {solid,double,corners,none}]
@@ -319,7 +330,7 @@ python -m ocdeck preview [-h] [--output OUTPUT]
                       [--primary {status,project,harness,detail,custom,alias,none}]
                       [--secondary {status,project,harness,detail,custom,alias,none}]
                       [--custom-text CUSTOM_TEXT]
-                      [--show-slot | --no-show-slot] [--speed SPEED]
+                      [--show-slot | --no-show-slot] [--logo-background | --no-logo-background] [--speed SPEED]
                       [--intensity INTENSITY] [--brightness BRIGHTNESS]
 ```
 
@@ -328,8 +339,8 @@ python -m ocdeck preview [-h] [--output OUTPUT]
 | `--output` | `'animation-preview.gif'` | string |
 | `--preset` | `none` | studio, neon, focus, readable, marquee |
 | `--alias` | `none` | string |
-| `--text-effect` | `none` | none, scroll, shimmer |
-| `--text-size` | `none` | small, normal, large |
+| `--text-effect` | `none` | none, scroll, ticker, shimmer |
+| `--text-size` | `none` | small, normal, large, xlarge |
 | `--text-align` | `none` | left, center, right |
 | `--badge` | `none` | dot, ring, pill |
 | `--border` | `none` | solid, double, corners, none |
@@ -342,6 +353,7 @@ python -m ocdeck preview [-h] [--output OUTPUT]
 | `--secondary` | `none` | status, project, harness, detail, custom, alias, none |
 | `--custom-text` | `none` | string |
 | `--show-slot / --no-show-slot` | `none` | toggle |
+| `--logo-background / --no-logo-background` | `none` | faint app icon on occupied keys |
 | `--speed` | `none` | float |
 | `--intensity` | `none` | float |
 | `--brightness` | `none` | float |
@@ -354,8 +366,8 @@ Display or save visual preferences. Without visual flags, displays config. `--sl
 python -m ocdeck appearance [-h]
                          [--slot {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32}]
                          [--preset {studio,neon,focus,readable,marquee}]
-                         [--alias ALIAS] [--text-effect {none,scroll,shimmer}]
-                         [--text-size {small,normal,large}]
+                         [--alias ALIAS] [--text-effect {none,scroll,ticker,shimmer}]
+                         [--text-size {small,normal,large,xlarge}]
                          [--text-align {left,center,right}]
                          [--badge {dot,ring,pill}]
                          [--border {solid,double,corners,none}]
@@ -367,7 +379,7 @@ python -m ocdeck appearance [-h]
                          [--primary {status,project,harness,detail,custom,alias,none}]
                          [--secondary {status,project,harness,detail,custom,alias,none}]
                          [--custom-text CUSTOM_TEXT]
-                         [--show-slot | --no-show-slot] [--speed SPEED]
+                         [--show-slot | --no-show-slot] [--logo-background | --no-logo-background] [--speed SPEED]
                          [--intensity INTENSITY] [--brightness BRIGHTNESS]
                          [--dry-run] [--export EXPORT_FILE]
                          [--import IMPORT_FILE]
@@ -379,8 +391,8 @@ python -m ocdeck appearance [-h]
 | `--slot` | `none` | 1–32 |
 | `--preset` | `none` | studio, neon, focus, readable, marquee |
 | `--alias` | `none` | string |
-| `--text-effect` | `none` | none, scroll, shimmer |
-| `--text-size` | `none` | small, normal, large |
+| `--text-effect` | `none` | none, scroll, ticker, shimmer |
+| `--text-size` | `none` | small, normal, large, xlarge |
 | `--text-align` | `none` | left, center, right |
 | `--badge` | `none` | dot, ring, pill |
 | `--border` | `none` | solid, double, corners, none |
@@ -393,6 +405,7 @@ python -m ocdeck appearance [-h]
 | `--secondary` | `none` | status, project, harness, detail, custom, alias, none |
 | `--custom-text` | `none` | string |
 | `--show-slot / --no-show-slot` | `none` | toggle |
+| `--logo-background / --no-logo-background` | `none` | faint app icon on occupied keys |
 | `--speed` | `none` | float |
 | `--intensity` | `none` | float |
 | `--brightness` | `none` | float |

@@ -16,8 +16,8 @@ Research citations and architecture evidence are in docs/RESEARCH.md. That repor
 
 Icons identify third-party integrations; their trademarks remain with their owners.
 Bundling an icon does not imply endorsement or relicense it under AgentStreamDeck's
-Apache license. Official app-icon pixels are preserved apart from resizing and
-user-selected whole-button brightness. The Copilot SVG is rendered in white for
+Apache license. Icon pixels are preserved apart from resizing, optional background
+transparency, and user-selected whole-button brightness. The Copilot SVG is rendered in white for
 the dark button background; its geometry is unchanged.
 
 | Icon | Official source / provenance |
@@ -27,6 +27,8 @@ the dark button background; its geometry is unchanged.
 | Cursor | [Official app icon](https://cursor.com/marketing-static/icon-192x192-light.png), [brand guidelines](https://cursor.com/brand) |
 | Gemini | [Official Google app icon](https://www.gstatic.com/lamda/images/gemini_sparkle_4g_512_lt_f94943af3be039176192d.png), linked by gemini.google.com |
 | Copilot CLI / VS Code | [GitHub Primer Octicons Copilot UI icon](https://github.com/primer/octicons/blob/main/icons/copilot-24.svg), MIT; [included license](ocdeck/assets/logos/OCTICONS-LICENSE.txt) |
+| Hermes | [Hermes desktop icon](https://github.com/NousResearch/hermes-agent/blob/3b421578588243f920886e6fe79a6faa87ea026e/apps/desktop/assets/icon.png), MIT; [included license](ocdeck/assets/logos/HERMES-LICENSE.txt) |
+| Langdock | User-provided `images/langdocklogo.png`; original source and redistribution rights have not been independently verified. |
 
 GitHub's [brand toolkit](https://brand.github.com/brand-identity/copilot) distinguishes
 its current standalone product logo from the Copilot UI icon. AgentStreamDeck uses the

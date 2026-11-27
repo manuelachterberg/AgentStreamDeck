@@ -4,6 +4,7 @@ import math
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageChops
 from .appearance import Appearance, THEMES, HARNESS_NAMES
+from .direct_hooks import PROFILES
 from pathlib import Path
 
 PALETTE = {
@@ -14,6 +15,11 @@ PALETTE = {
     "unknown": (255, 179, 46),
 }
 LABELS = {"running": "RUNNING", "idle": "IDLE", "input": "INPUT", "ready": "READY", "unknown": "LINK ?"}
+
+LOGOS = {}
+for _name in ("opencode", "claude", "copilot", "gemini", "cursor", "hermes", "langdock"):
+    with Image.open(Path(__file__).parent / "assets" / "logos" / (_name + ".png")) as _source:
+        LOGOS[_name] = _source.convert("RGBA")
 
 
 @lru_cache(maxsize=1024)
@@ -31,6 +37,10 @@ def frame(state, label, slot, phase, size=80, style=Appearance(), harness="openc
     power = 1 - style.intensity * (1 - power)
     c = tuple(int(x * power) for x in color)
     draw_background(d, color, c, style)
+    if style.logo_background and state != "ready":
+        logo = background_logo(harness)
+        if logo is not None:
+            im.paste(logo, (80 - logo.width // 2, 80 - logo.height // 2), logo)
     if style.layout == "harness" and state != "ready":
         logo = harness_logo(harness, {"small": 42, "normal": 56, "large": 68}[style.logo_size])
         if logo is not None:
@@ -74,7 +84,9 @@ def frame(state, label, slot, phase, size=80, style=Appearance(), harness="openc
     from .security import scrub_text
 
     label, detail = scrub_text(label), scrub_text(detail)
-    project = label.split(":", 1)[1] if label.split(":", 1)[0] in HARNESS_NAMES and ":" in label else label
+    prefix, separator, project = label.partition(":")
+    if not separator or (prefix not in HARNESS_NAMES and prefix != PROFILES.get(harness)):
+        project = label
     project = style.alias or project
     values = {
         "status": LABELS[state],
@@ -89,7 +101,8 @@ def frame(state, label, slot, phase, size=80, style=Appearance(), harness="openc
         text = scrub_text(values[field])
         if style.show_slot and field in ("project", "alias") and state != "ready":
             text = f"{slot + 1}  {text}"
-        render_text(im, text, y, height, fill, style, phase)
+        ticker = style.text_effect == "ticker" and field in ("project", "alias") and state != "ready"
+        render_text(im, text, y, height, fill, style, phase, ticker)
     im = im.resize((size, size), Image.Resampling.LANCZOS)
     gain = style.brightness * (1 - style.intensity * 0.22 * (1 - pulse) if style.effect == "glow" else 1)
     return ImageEnhance.Brightness(im).enhance(gain) if gain != 1 else im
@@ -98,12 +111,20 @@ def frame(state, label, slot, phase, size=80, style=Appearance(), harness="openc
 @lru_cache(maxsize=32)
 def harness_logo(harness, size):
     canonical = {"copilot-cli": "copilot", "copilot-vscode": "copilot"}.get(harness, harness)
-    if canonical not in ("opencode", "claude", "copilot", "gemini", "cursor"):
+    if canonical not in LOGOS:
         return None
-    path = Path(__file__).parent / "assets" / "logos" / (canonical + ".png")
-    with Image.open(path) as source:
-        image = source.convert("RGBA")
+    image = LOGOS[canonical].copy()
     image.thumbnail((size, size), Image.Resampling.LANCZOS)
+    return image
+
+
+@lru_cache(maxsize=32)
+def background_logo(harness):
+    source = harness_logo(harness, 120)
+    if source is None:
+        return None
+    image = source.copy()
+    image.putalpha(image.getchannel("A").point(lambda alpha: alpha * 96 // 255))
     return image
 
 
@@ -141,16 +162,24 @@ def draw_badge(d, state, color, kind):
         d.ellipse((128, 13, 147, 32), fill=color, outline="white", width=2)
 
 
-def render_text(image, text, y, height, fill, style, phase):
+def render_text(image, text, y, height, fill, style, phase, ticker=False):
     if not text:
         return
     text = text.encode("ascii", "replace").decode()
-    height += {"small": -2, "normal": 0, "large": 3}[style.text_size]
+    height += {"small": -2, "normal": 0, "large": 3, "xlarge": 19 if height == 17 else 3}[style.text_size]
     font = ImageFont.load_default(size=height)
-    layer = Image.new("RGBA", (140, 28))
+    layer_height = height + 12 if height > 28 else 28
+    layer = Image.new("RGBA", (140, layer_height))
+    center_y = layer.height // 2
     d = ImageDraw.Draw(layer)
     width = d.textlength(text, font=font)
-    if style.text_effect == "scroll" and width > 140:
+    if ticker:
+        step = width + 30
+        x = -(phase % 96) / 96 * step
+        while x < 140:
+            d.text((x, center_y), text, font=font, fill=fill, anchor="lm")
+            x += step
+    elif style.text_effect == "scroll" and width > 140:
         # Ping-pong scroll with an endpoint pause, clipped to its own text line.
         t = (phase % 96) / 96
         progress = max(0, min(1, (t - 0.1) / 0.3)) if t < 0.5 else 1 - max(0, min(1, (t - 0.6) / 0.3))
@@ -168,14 +197,15 @@ def render_text(image, text, y, height, fill, style, phase):
             text = text[:lo] + "..."
             width = d.textlength(text, font=font)
         x = {"left": 0, "center": (140 - width) / 2, "right": 140 - width}[style.text_align]
-    d.text((x, 14), text, font=font, fill=fill, anchor="lm")
+    if not ticker:
+        d.text((x, center_y), text, font=font, fill=fill, anchor="lm")
     if style.text_effect == "shimmer":
         shine = Image.new("RGBA", layer.size, "white")
         mask = Image.new("L", layer.size)
         m = ImageDraw.Draw(mask)
         center = -30 + (phase % 96) / 96 * 200
         for col in range(140):
-            m.line((col, 0, col, 27), fill=int(180 * max(0, 1 - abs(col - center) / 22)))
+            m.line((col, 0, col, layer.height - 1), fill=int(180 * max(0, 1 - abs(col - center) / 22)))
         shine.putalpha(ImageChops.multiply(mask, layer.getchannel("A")))
         layer = Image.alpha_composite(layer, shine)
-    image.paste(layer, (10, y - 14), layer)
+    image.paste(layer, (10, y - center_y), layer)

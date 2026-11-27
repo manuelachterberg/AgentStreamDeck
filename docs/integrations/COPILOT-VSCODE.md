@@ -19,11 +19,19 @@ code
 
 The installer merges `.github/hooks/agentdeck-copilot-vscode.json` and records ownership in `.agentdeck/copilot-vscode.json`. It preserves unrelated hooks/settings and writes a backup before changing an existing config. JSONC requires manual reconciliation; the installer refuses to silently strip comments. Restart an already-running harness so it loads new hooks.
 
+On macOS/Linux, coding agents working inside a project can install the hooks themselves with the POSIX wrapper (Windows keeps `scripts/Install-Harness.ps1`):
+
+```bash
+/path/to/AgentStreamDeck/scripts/Install-Harness.sh copilot-vscode [project] [--dry-run] [--remove]
+```
+
+The script picks an interpreter that can import the installed package (broker venv, checkout venv or python3) and needs no checkout when `agentstreamdeck` is pip-installed.
+
 ## What the key tells you
 
 This is a preview integration for VS Code agent hooks. Open **Chat: Configure Hooks** and verify the generated workspace hooks and trust state. Activity reporting does not guarantee approval detection. Multiple chats/tabs share an editor window, so one-touch focus selects the window, not an exact chat.
 
-Public hook slots expose `pending: null` because a complete pending total is unknown. Normal start/turn-end events establish idle, prompt/tool activity establishes running, and absent or untrustworthy state remains unknown. Post-tool events do not mean the entire agent is idle.
+Public hook slots expose `pending: null` because a complete pending total is unknown. The `ask_user` tool establishes INPUT while Copilot waits for a reply, even when the hook payload has no request ID; no exact count or request-specific notification is claimed. Normal start/turn-end events establish idle, prompt/tool activity establishes running, and absent or untrustworthy state remains unknown. Other post-tool events do not mean the entire agent is idle.
 
 ## Exact installed event mapping
 
@@ -32,6 +40,7 @@ These are the mappings shipped by this repository, not a guarantee that every in
 | Native event | Adapter action |
 |---|---|
 | `SessionStart` | `start` |
+| `SessionEnd` | `end` |
 | `UserPromptSubmit` | `busy` |
 | `PreToolUse` | `tool` |
 | `PostToolUse` | `result` |

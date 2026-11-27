@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import sys
 
 from .harness import PROFILES
 
@@ -63,8 +64,8 @@ def launch_profile(profile, harness):
         raise ValueError("Harness not configured for this project")
     if not profile.directory.is_dir():
         raise ValueError("Repository folder is missing: " + str(profile.directory))
-    if os.name != "nt":
-        raise RuntimeError("Deck launches require Windows Terminal on Windows")
+    if os.name != "nt" and sys.platform != "darwin":
+        raise RuntimeError("Deck launches require Windows Terminal on Windows or Terminal.app on macOS")
     if harness == "opencode":
         from .launcher import launch
 

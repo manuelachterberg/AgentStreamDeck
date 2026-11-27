@@ -15,6 +15,7 @@ The install step creates default config only if absent, records the current inte
 |---|---|---|
 | Windows | AgentStreamDeck Broker Scheduled Task | Current interactive desktop user; limited privilege |
 | Linux | agentstreamdeck.service | systemd user service; current user |
+| macOS | com.agentstreamdeck.broker LaunchAgent | Current logged-in user; per-user LaunchAgents folder |
 | Other platforms | Reports manual broker command | No automatic startup integration promised |
 
 `install --no-start` registers startup without starting immediately. `install --no-opencode-plugin` skips optional OpenCode plugin installation. The process uses the Python environment from which setup was run, so use that same interpreter for future package upgrades.
@@ -37,6 +38,17 @@ systemctl --user restart agentstreamdeck.service
 ```
 
 Linux supports broker startup and rendering subject to local HID access, but no desktop-window focus implementation. A working user systemd session is required for `install` to start its service. In an environment without one, run the foreground broker after setup has established its local metadata or use a normal desktop session.
+
+## macOS service controls
+
+```bash
+launchctl print gui/$(id -u)/com.agentstreamdeck.broker
+launchctl bootout gui/$(id -u)/com.agentstreamdeck.broker
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.agentstreamdeck.broker.plist
+launchctl kickstart -k gui/$(id -u)/com.agentstreamdeck.broker
+```
+
+The LaunchAgent lives at `~/Library/LaunchAgents/com.agentstreamdeck.broker.plist` and starts the broker at login with KeepAlive restart. Use `kickstart -k` after changing config. `uninstall --all` boots the agent out and removes exactly this plist. Window focus additionally needs the Accessibility and Automation grants described in the [focus guide](FOCUS.md).
 
 ## Foreground and mock operation
 

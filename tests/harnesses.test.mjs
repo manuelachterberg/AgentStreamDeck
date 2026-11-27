@@ -53,6 +53,17 @@ test('normalization accepts native identity spellings without guessing', () => {
     assert.equal(normalize('cursor','stop',{[key]:'abc'}).session,'abc');
   assert.equal(normalize('claude','Stop',{session_id:123}),null);
 });
+test('Copilot ask_user without a request ID reports input until its result', () => {
+  const facts = new HookFacts('copilot-vscode');
+  facts.event(normalize('copilot-vscode','PreToolUse',
+    {session_id:'s',tool_name:'ask_user',tool_input:{question:'secret'}}));
+  assert.equal(facts.snapshot().inputNeeded, true);
+  assert.equal(facts.snapshot().pending, 0);
+  assert.deepEqual(facts.snapshot().requestIds, []);
+  facts.event(normalize('copilot-vscode','PostToolUse',
+    {session_id:'s',tool_name:'ask_user',tool_result:{}}));
+  assert.equal(facts.snapshot().inputNeeded, false);
+});
 test('merge preserves unrelated settings/hooks, idempotent upgrade and removal', () => {
   const original={permissions:{deny:['Bash']},hooks:{Stop:[{hooks:[{type:'command',command:'my-existing-hook'}]}]}};
   const a=configuration('claude','/old repo/hook.mjs'), b=configuration('claude','/new repo/hook.mjs');

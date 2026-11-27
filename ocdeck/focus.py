@@ -1,8 +1,10 @@
-"""Focus an existing Windows window associated with a registered harness process."""
+"""Focus an existing desktop window associated with a registered harness process."""
 
 import ctypes
 from ctypes import wintypes
 import os
+import subprocess
+import sys
 import time
 
 
@@ -75,8 +77,205 @@ def _owner_pid(u, hwnd):
     return int(pid.value)
 
 
+MACOS_PERMISSION_HINT = (
+    "macOS blocked window control. Allow the app that runs the AgentStreamDeck broker under "
+    "System Settings > Privacy & Security > Accessibility, and under Automation allow it to control "
+    "System Events and, for Hermes, Terminal, then retry. See docs/features/FOCUS.md"
+)
+
+_MACOS_DENIALS = ("-25211", "-1743", "-1744", "assistive access", "not allowed", "not authorized")
+
+_MACOS_TERMINAL_RAISE = """on run argv
+	set targetTTY to item 1 of argv
+	tell application "Terminal"
+		set matches to {}
+		repeat with w in windows
+			repeat with t in tabs of w
+				if tty of t is targetTTY then set end of matches to {w, t}
+			end repeat
+		end repeat
+		if (count of matches) is not 1 then return "ambiguous," & ((count of matches) as text)
+		set targetWindow to item 1 of item 1 of matches
+		set targetTab to item 2 of item 1 of matches
+		set selected tab of targetWindow to targetTab
+		set index of targetWindow to 1
+		activate
+		delay 0.3
+		if tty of selected tab of front window is not targetTTY then return "unconfirmed"
+	end tell
+	tell application "System Events"
+		set frontApp to bundle identifier of (first process whose frontmost is true)
+		if frontApp is not "com.apple.Terminal" then return "unconfirmed"
+	end tell
+	return "ok"
+end run
+"""
+
+_MACOS_RAISE = """on run argv
+	set targetPid to (item 1 of argv) as integer
+	set projectName to item 2 of argv
+	tell application "System Events"
+		if not (exists (first process whose unix id is targetPid)) then return "missing"
+		set proc to first process whose unix id is targetPid
+		set windowCount to count of windows of proc
+		if windowCount is 0 then return "missing"
+		if projectName is not "" then
+			set matches to {}
+			repeat with candidate in windows of proc
+				set windowName to name of candidate
+				if windowName is projectName or windowName ends with (" \u2014 " & projectName) then
+					set end of matches to candidate
+				end if
+			end repeat
+			set matchCount to count of matches
+			if matchCount is not 1 then return "project-ambiguous," & (matchCount as text)
+			set targetWindow to item 1 of matches
+			set expectedName to name of targetWindow
+			set frontmost of proc to true
+			perform action "AXRaise" of targetWindow
+			delay 0.3
+			set frontPid to unix id of first process whose frontmost is true
+			if frontPid is targetPid and (name of first window of proc) is expectedName then return "project-ok," & (frontPid as text)
+			return "project-unconfirmed," & (frontPid as text)
+		end if
+		if windowCount > 1 then return "ambiguous," & (windowCount as text)
+		set frontmost of proc to true
+		delay 0.3
+		set frontPid to unix id of first process whose frontmost is true
+		return (frontPid as text) & "," & (windowCount as text)
+	end tell
+end run
+"""
+
+
+def _osascript(script, args=(), runner=None):
+    execute = runner or subprocess.run
+    return execute(
+        ["osascript", "-", *[str(arg) for arg in args]],
+        input=script,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+
+def _macos_denied(result):
+    text = (result.stderr or "") + (result.stdout or "")
+    return any(marker in text for marker in _MACOS_DENIALS)
+
+
+def _macos_gui_pids(runner=None):
+    """Unix IDs of visible GUI apps, or None when System Events access is denied."""
+    result = _osascript(
+        'tell application "System Events" to get unix id of every process whose background only is false',
+        runner=runner,
+    )
+    if result.returncode:
+        return None
+    return [int(part) for part in result.stdout.replace(",", " ").split() if part.strip().isdigit()]
+
+
+def _capture_macos(pid, runner=None):
+    """Capture the nearest GUI application owning the harness process chain."""
+    chain = _pid_chain(pid)
+    if not chain:
+        return {}
+    gui = _macos_gui_pids(runner)
+    if gui is None:
+        return {}
+    owners = [owner for owner in chain if owner in set(gui)]
+    if not owners:
+        return {}
+    return {"windowPid": owners[0]}
+
+
+def _activate_macos(record, runner=None):
+    if record.get("harness") == "hermes":
+        from .hermes_tui import find_tui
+
+        client = find_tui(record.get("windowToken", ""))
+        process = record.get("process", {})
+        if not client or client["pid"] != process.get("pid") or client["created"] != process.get("created"):
+            return {"ok": False, "reason": "Hermes TUI session is no longer uniquely associated with this process"}
+        if client["terminal"] != "Apple_Terminal":
+            return {"ok": False, "reason": "Hermes tab focus currently requires macOS Terminal"}
+        result = _osascript(_MACOS_TERMINAL_RAISE, (client["tty"],), runner)
+        if result.returncode:
+            if _macos_denied(result):
+                return {"ok": False, "reason": MACOS_PERMISSION_HINT, "permission": True}
+            return {
+                "ok": False,
+                "reason": "macOS Terminal focus failed: " + (result.stderr or result.stdout).strip()[-400:],
+            }
+        if result.stdout.strip() == "ok":
+            return {"ok": True, "method": "Terminal tab", "keyboardFocus": True}
+        return {"ok": False, "reason": "Hermes terminal tab was not uniquely matched or focus was not confirmed"}
+    stored = int(record.get("windowPid", 0) or 0)
+    chain = _pid_chain(record.get("process", {}).get("pid", 0))
+    if stored and stored not in chain:
+        chain.insert(0, stored)
+    gui = _macos_gui_pids(runner)
+    if gui is None:
+        return {"ok": False, "reason": MACOS_PERMISSION_HINT, "permission": True}
+    candidates = [owner for owner in dict.fromkeys(chain) if owner in set(gui)]
+    if len(candidates) != 1:
+        return {
+            "ok": False,
+            "reason": "Window mapping ambiguous or absent; keep one harness per terminal window for one-touch focus",
+            "matches": len(candidates),
+        }
+    target = candidates[0]
+    project = ""
+    if record.get("harness") == "copilot-vscode":
+        prefix, separator, project = str(record.get("label", "")).partition(":")
+        if prefix != "Copilot VS Code" or not separator or not project:
+            return {"ok": False, "reason": "VS Code project name unavailable; cannot identify its window"}
+    result = _osascript(_MACOS_RAISE, (target, project), runner)
+    if result.returncode:
+        if _macos_denied(result):
+            return {"ok": False, "reason": MACOS_PERMISSION_HINT, "permission": True}
+        return {
+            "ok": False,
+            "reason": "macOS window control failed: " + (result.stderr or result.stdout).strip()[-400:],
+        }
+    answer = result.stdout.strip()
+    if answer == "missing":
+        return {"ok": False, "reason": "Target window closed", "windowPid": target}
+    front, _, count = answer.partition(",")
+    if front == "project-ambiguous":
+        return {
+            "ok": False,
+            "reason": "VS Code project window not uniquely matched by name",
+            "matches": int(count or 0),
+        }
+    if front == "project-ok":
+        if int(count or 0) == target:
+            return {"ok": True, "windowPid": target, "method": "System Events", "keyboardFocus": True}
+        return {"ok": False, "reason": "macOS did not confirm the requested VS Code application"}
+    if front == "project-unconfirmed":
+        return {"ok": False, "reason": "macOS did not confirm the requested VS Code window"}
+    if front == "ambiguous":
+        return {
+            "ok": False,
+            "reason": "Terminal application owns multiple windows; keep one harness per terminal window "
+            "for one-touch focus",
+            "matches": int(count or 0),
+        }
+    if int(front or 0) == target:
+        return {"ok": True, "windowPid": target, "method": "System Events", "keyboardFocus": True}
+    return {
+        "ok": False,
+        "reason": "macOS did not confirm foreground focus; verify the Accessibility and Automation grants "
+        "of the terminal running the broker",
+        "windowPid": target,
+        "foreground": int(front or 0),
+    }
+
+
 def capture_window(pid):
     """Capture the visible ancestor window for a native hook's harness process."""
+    if sys.platform == "darwin":
+        return _capture_macos(pid)
     if os.name != "nt":
         return {}
     u = _api()
@@ -112,6 +311,8 @@ def capture_window(pid):
 
 
 def activate(record):
+    if sys.platform == "darwin":
+        return _activate_macos(record)
     if os.name != "nt":
         return {"ok": False, "reason": "Windows host required"}
     u = _api()

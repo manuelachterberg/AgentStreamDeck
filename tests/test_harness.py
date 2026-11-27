@@ -14,6 +14,7 @@ import test_system as system
 from ocdeck.broker import Broker
 from ocdeck.common import atomic_json, request
 from ocdeck.harness import worker
+from ocdeck.hermes_hook import normalize
 
 SOURCE = Path(__file__).resolve().parent.parent
 
@@ -105,6 +106,40 @@ class HarnessIntegrationTests(unittest.TestCase):
             bridge.stdout.close()
             bridge.stderr.close()
         self.assertFalse(descriptor.exists())
+
+    def test_hermes_hook_lifecycle_and_metadata_only(self):
+        env = dict(os.environ, OCDECK_HOME=str(self.root))
+
+        def hook(event, **extra):
+            payload = {
+                "hook_event_name": event,
+                "session_id": "hermes-test",
+                "cwd": str(SOURCE),
+                "extra": {"platform": "cli", "user_message": "PRIVATE", **extra},
+            }
+            normalized = normalize(payload)
+            self.assertNotIn("PRIVATE", json.dumps(normalized))
+            result = subprocess.run(
+                [sys.executable, "-m", "ocdeck.hermes_hook"],
+                input=json.dumps(payload),
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+        hook("pre_llm_call")
+        status = self.state("running")
+        self.assertEqual(status["slots"][0]["harness"], "hermes")
+        hook("on_session_end")
+        self.state("idle")
+        hook("pre_llm_call")
+        hook("on_session_end", failed=True)
+        self.state("unknown")
+        hook("on_session_finalize")
+        self.state("off")
+        self.assertIsNone(normalize({"extra": {"platform": "telegram"}}))
 
     def test_supervisor_drives_hooks_preserves_args_exit_code_and_cleans_up(self):
         fake = self.root / "fake harness.py"

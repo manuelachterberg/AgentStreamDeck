@@ -61,8 +61,19 @@ def launch(profile, args, executable=None, current_window=False, cwd=None):
         "args": args,
         "windowToken": "" if current_window or os.name != "nt" else f"AgentDeck [{key}]",
     }
-    if os.name != "nt" or current_window:
+    if current_window or (os.name != "nt" and sys.platform != "darwin"):
         return worker(spec)
+    if sys.platform == "darwin":
+        from .launcher import terminal_window
+
+        file = home() / "launches" / (key + ".harness.json")
+        atomic_json(file, spec)
+        try:
+            terminal_window([sys.executable, "-m", "ocdeck", "harness-worker", str(file)], spec["cwd"])
+        except Exception:
+            file.unlink(missing_ok=True)
+            raise
+        return 0
     wt = shutil.which("wt.exe")
     if not wt:
         raise RuntimeError("Windows Terminal required; use --current-window for status-only testing")

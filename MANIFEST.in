@@ -1,4 +1,5 @@
 recursive-include plugins *.mjs
+recursive-include plugins/langdock *.js *.json
 recursive-include scripts *.ps1 *.py *.bat
 recursive-include ocdeck/assets *
 include README.md LICENSE

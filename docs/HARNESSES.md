@@ -13,8 +13,8 @@ For the shortest setup path, see [Plugin-first setup](PLUGIN-FIRST.md). For diag
 | OpenCode | Global AgentStreamDeck server plugin | Sessions, tools, idle/running, permissions/questions | Known permission/question IDs when available |
 | `codex` | `.codex/hooks.json` | Start, prompt, tools, stop, interrupt, compaction | Approval requests show INPUT with unknown count; paired `request_user_input` IDs can be tracked |
 | `claude` | `.claude/settings.local.json` | Start, prompt, tools, stop, errors, compaction | `AskUserQuestion` IDs are tracked; unpaired permission hooks remain unknown |
-| `copilot-cli` | `.github/hooks/agentdeck-copilot-cli.json` | Start, prompt, tools, stop, errors | Activity only where the native payload does not expose paired request IDs |
-| `copilot-vscode` | `.github/hooks/agentdeck-copilot-vscode.json` | Start, prompt, tools, stop, compaction | Activity only; VS Code hooks remain a preview integration |
+| `copilot-cli` | `.github/hooks/agentdeck-copilot-cli.json` | Start, prompt, tools, stop, errors | `ask_user` establishes INPUT without a known count |
+| `copilot-vscode` | `.github/hooks/agentdeck-copilot-vscode.json` | Start, prompt, tools, stop, compaction | `ask_user` establishes INPUT without a known count; preview integration |
 | `gemini` | `.gemini/settings.json` | Start, turn/model/tool activity, stop, compaction | Permission notifications remain unknown rather than inventing a count |
 | `cursor` | `.cursor/hooks.json` | Start, prompt, tools, stop, compaction | Activity only; this profile targets Cursor CLI (`agent`) |
 

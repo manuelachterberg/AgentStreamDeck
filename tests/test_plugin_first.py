@@ -115,6 +115,44 @@ class PluginFirstTests(unittest.TestCase):
             )
         self.assertIsNone(registry.view()[0]["id"])
 
+    def test_direct_hook_question_without_request_id_becomes_input_until_result(self):
+        process = {"pid": os.getpid(), "created": 1.0}
+        registry = Registry(lambda value: value == process)
+        hooks = DirectHooks(registry)
+        base = {"profile": "copilot-vscode", "parentPid": os.getpid(), "cwd": "/tmp/project"}
+        with (
+            mock.patch("ocdeck.direct_hooks._identity", return_value=process),
+            mock.patch("ocdeck.direct_hooks.capture_window", return_value={}),
+        ):
+            hooks.event(
+                {
+                    **base,
+                    "event": {
+                        "event": "PreToolUse",
+                        "action": "tool",
+                        "session": "s",
+                        "request": "",
+                        "question": True,
+                        "failed": False,
+                    },
+                }
+            )
+            self.assertEqual(registry.view()[0]["state"], "input")
+            hooks.event(
+                {
+                    **base,
+                    "event": {
+                        "event": "PostToolUse",
+                        "action": "result",
+                        "session": "s",
+                        "request": "",
+                        "question": True,
+                        "failed": False,
+                    },
+                }
+            )
+        self.assertEqual(registry.view()[0]["state"], "running")
+
 
 if __name__ == "__main__":
     unittest.main()

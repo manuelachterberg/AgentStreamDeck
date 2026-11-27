@@ -12,6 +12,7 @@ configuration, including an explicitly selected FPS, is preserved.
 ```powershell
 ocdeck appearance --layout harness --theme aurora --effect glow --fps 24
 ocdeck appearance --primary project --secondary status --no-show-slot
+ocdeck appearance --logo-background
 ocdeck appearance --slot 2 --theme ocean --secondary custom --custom-text "Code review"
 ocdeck appearance --slot 3 --speed 0.7 --intensity 0.8 --brightness 0.65
 ocdeck preview --layout harness --theme aurora --effect glow --output preview.gif
@@ -39,7 +40,7 @@ palette or harness layout. `accessible` uses a distinct palette but does not
 replace the need for textual state labels. Custom text is shared by both lines
 when both select `custom`.
 
-Official icon files are bundled for offline rendering; see [sources and
+Integration icon files are bundled for offline rendering; see [sources and
 attribution](../THIRD-PARTY.md#harness-icons). Copilot CLI and VS Code share the
 GitHub Octicons Copilot UI icon. Unrecognized harness IDs get a neutral question-mark
 terminal, never another product's logo. Marks are not recolored by themes.
@@ -53,13 +54,15 @@ Add `--slot 1` through `--slot 32` to save a per-button override with `appearanc
 |---|---|
 | `--alias` | Up to 100 characters; replaces project text and is available as `--primary alias` / `--secondary alias`. Empty string restores the project name. Slot-based, not agent-based. |
 | `--text-effect scroll` | Clips long text to its line, eases movement, and pauses at each end. Short text stays still. |
+| `--text-effect ticker` | Continuously repeats the project or alias from right to left, clipped to its line; other text stays still. |
 | `--text-effect shimmer` | Moving text highlight; `none` restores static text. |
-| `--text-size` | `small`, `normal`, `large`; measured truncation still applies. |
+| `--text-size` | `small`, `normal`, `large`, `xlarge`; `xlarge` enlarges the primary line while keeping the secondary at `large`. Measured truncation still applies without ticker. |
 | `--text-align` | `left`, `center`, `right`; scrolling overflow follows its own motion. |
 | `--badge` | `dot`, `ring`, `pill`; Harness layout only. Ring and pill add non-color state cues. |
 | `--border` | `solid`, `double`, `corners`, `none`. |
 | `--background` | `solid`, `gradient`, `grid`. |
 | `--logo-size` | `small`, `normal`, `large`; Harness layout only. |
+| `--logo-background` / `--no-logo-background` | Enable or disable a faint app icon behind occupied keys. Missing icons leave the background unchanged. |
 | `--preset` | `studio`, `neon`, `focus`, `readable`, `marquee`. Resets visual fields at the selected scope, preserves alias/custom text, then applies explicit flags. |
 
 JSON uses underscore field names, e.g. `text_effect`, `text_size`, `text_align`,
@@ -74,6 +77,7 @@ Text uses the existing bundled ASCII font, replacing unsupported characters with
 
 ```powershell
 ocdeck appearance --slot 2 --preset marquee --alias "Backend review agent"
+ocdeck appearance --primary project --secondary status --text-size xlarge --text-effect ticker --no-show-slot
 ocdeck appearance --slot 3 --preset neon --badge pill --logo-size large
 ocdeck preview --preset studio --alias "Builder" --output studio.gif
 ```

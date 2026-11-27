@@ -20,6 +20,8 @@ HARNESS_NAMES = {
     "copilot-vscode": "Copilot",
     "gemini": "Gemini",
     "cursor": "Cursor",
+    "hermes": "Hermes",
+    "langdock": "Langdock",
 }
 
 
@@ -43,6 +45,7 @@ class Appearance:
     border: str = "solid"
     background: str = "solid"
     logo_size: str = "normal"
+    logo_background: bool = False
 
 
 def appearance(config, slot=0):
@@ -65,8 +68,8 @@ def appearance(config, slot=0):
         "theme": THEMES,
         "primary": ("status", "project", "harness", "detail", "custom", "alias", "none"),
         "secondary": ("status", "project", "harness", "detail", "custom", "alias", "none"),
-        "text_effect": ("none", "scroll", "shimmer"),
-        "text_size": ("small", "normal", "large"),
+        "text_effect": ("none", "scroll", "ticker", "shimmer"),
+        "text_size": ("small", "normal", "large", "xlarge"),
         "text_align": ("left", "center", "right"),
         "badge": ("dot", "ring", "pill"),
         "border": ("solid", "double", "corners", "none"),
@@ -80,8 +83,9 @@ def appearance(config, slot=0):
         value = getattr(a, name)
         if type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high:
             raise ValueError(f"{name} must be {low}..{high}")
-    if type(a.show_slot) is not bool:
-        raise ValueError("show_slot must be boolean")
+    for name in ("show_slot", "logo_background"):
+        if type(getattr(a, name)) is not bool:
+            raise ValueError(f"{name} must be boolean")
     for name in ("custom_text", "alias"):
         if not isinstance(getattr(a, name), str) or len(getattr(a, name)) > 100:
             raise ValueError(f"{name} must be at most 100 characters")

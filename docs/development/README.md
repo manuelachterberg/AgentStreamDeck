@@ -21,14 +21,14 @@ Use Node.js 20+ for plugins/tests. Edit original modules in ocdeck/, plugins/ an
 
 ```bash
 python -m unittest discover -s tests -v
-node --test tests/facts.test.mjs tests/harnesses.test.mjs tests/next.test.mjs
+node --test tests/facts.test.mjs tests/harnesses.test.mjs tests/next.test.mjs tests/permissions.test.mjs tests/langdock.test.mjs
 ruff check ocdeck tests
 ruff format --check ocdeck tests
 pyright
 python scripts/check-docs.py
 ```
 
-The Python suite includes subprocess and broker integration; Node suites validate native mappings and shared facts. scripts/Test.ps1 is a Windows convenience runner. CI uses Windows and Ubuntu with Python 3.11/3.13. Tests without real USB, native logins or a Windows desktop cannot establish those acceptance gates.
+The Python suite includes subprocess and broker integration; Node suites validate native mappings and shared facts. scripts/Test.ps1 is a Windows convenience runner. CI uses Windows, Ubuntu and macOS with Python 3.11/3.13. Tests without real USB, native logins or a desktop session cannot establish those acceptance gates.
 
 ## Isolated mock broker
 

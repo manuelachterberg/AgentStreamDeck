@@ -61,7 +61,7 @@ The same dashboard scales from six keys to thirty-two. Session keys stay in char
 | Stream Deck | Mini (6 keys), Original/MK.2 (15), or XL (32); one device per broker |
 | Python | 3.11 or newer |
 | Node.js | 20 or newer for hook adapters |
-| Desktop | Windows for USB control and window focus; Linux supports the broker and device rendering, but not desktop focus |
+| Desktop | Windows for USB control and window focus; macOS adds LaunchAgent startup, Terminal launches and System Events focus (Accessibility/Automation grants required); Linux supports the broker and device rendering, but not desktop focus |
 
 Plug in your deck and **quit the Elgato Stream Deck app from the system tray** so AgentStreamDeck can use it.
 
@@ -110,7 +110,7 @@ Need more detail? [Installation guide](docs/PLUGIN-FIRST.md) · [Troubleshooting
 
 ## Supported agents
 
-Follow the dedicated setup guide for [OpenCode](docs/integrations/OPENCODE.md), [Claude Code](docs/integrations/CLAUDE.md), [Codex CLI](docs/integrations/CODEX.md), [Copilot CLI](docs/integrations/COPILOT-CLI.md), [Copilot in VS Code](docs/integrations/COPILOT-VSCODE.md), [Gemini CLI](docs/integrations/GEMINI.md), or [Cursor CLI](docs/integrations/CURSOR.md). Each includes install commands, exact shipped hook mappings, verification and removal.
+Follow the dedicated setup guide for [OpenCode](docs/integrations/OPENCODE.md), [Claude Code](docs/integrations/CLAUDE.md), [Codex CLI](docs/integrations/CODEX.md), [Copilot CLI](docs/integrations/COPILOT-CLI.md), [Copilot in VS Code](docs/integrations/COPILOT-VSCODE.md), [Gemini CLI](docs/integrations/GEMINI.md), [Cursor CLI](docs/integrations/CURSOR.md), [Hermes](docs/integrations/HERMES.md), or [Langdock in Vivaldi](docs/integrations/LANGDOCK.md). Each includes setup and coverage details.
 
 The integrations above share the same deck, but their event coverage differs. These are the default visual signals:
 
@@ -168,7 +168,7 @@ Restart the broker after saving appearance changes. You can preview changes befo
 | Theme | Classic, high-contrast, aurora, ocean, accessible, mono |
 | Preset | Studio, neon, focus, readable, marquee |
 | Key motion | Breathe, glow, steady; adjustable intensity and speed |
-| Text motion | None, scroll, shimmer |
+| Text motion | None, scroll, ticker, shimmer |
 | Information | Status, project, harness, detail, custom text, alias, or hidden, independently on two lines |
 | Typography | Small / normal / large; left / center / right |
 | Status badge | Dot, ring, pill on the harness layout |
@@ -238,7 +238,7 @@ A running broker with upgrade monitoring automatically restarts after the new pa
 | What you want to do | What AgentStreamDeck provides | Full documentation |
 |---|---|---|
 | Monitor several AI coding sessions | Live running, idle, input and unknown state; automatic slot cleanup and overflow handling | [Status and slots](docs/features/STATUS.md) |
-| Switch back to the right session | One-touch Windows terminal/editor focus, including minimized windows | [Window switching](docs/features/FOCUS.md) |
+| Switch back to the right session | One-touch Windows/macOS terminal and editor focus, including minimized Windows windows | [Window switching](docs/features/FOCUS.md) |
 | Use your existing coding tools | Global OpenCode plugin and six project hook profiles, with honest per-agent coverage | [Integration hub](docs/integrations/README.md) |
 | Choose the information on each key | Harness icons, project labels, aliases, custom text, status and input badges | [UI guide](docs/UI.md) |
 | Personalize the whole deck or one key | Three layouts, six themes, five presets, borders, backgrounds and logo sizes | [Appearance reference](docs/reference/APPEARANCE.md) |
@@ -252,7 +252,7 @@ A running broker with upgrade monitoring automatically restarts after the new pa
 | Launch an agent from a saved folder | Opt-in project and harness picker, custom launchers, dedicated terminal | [Deck controls](docs/features/DECK-CONTROLS.md) |
 | Review a supported permission request | Explicit ACCEPT / REJECT for a specific native Claude Code or OpenCode request | [Permission coverage](docs/features/DECK-CONTROLS.md#harness-coverage) |
 | Bring spare keys to life | 75 scenes, weather particles, holidays and purposeful object interactions | [World catalog](docs/jelly/world-catalog.md) |
-| Start automatically at login | Per-user Windows task or Linux systemd service | [Startup controls](docs/features/STARTUP.md) |
+| Start automatically at login | Per-user Windows task, Linux systemd service or macOS LaunchAgent | [Startup controls](docs/features/STARTUP.md) |
 | Use Mini, Original/MK.2 or XL | Automatic 6/15/32-key capacity, serial selection and reconnect handling | [Hardware guide](docs/features/HARDWARE.md) |
 | Mount a Mini beside your monitor | Multi-part printable holder, reinforced wing and five-degree locking hinge | [STLs and assembly](3d-models/side-monitor-mount/README.md) |
 | Diagnose an issue | Doctor checks, physical-input telemetry, structured logs and scrubbed reports | [Diagnostics](docs/features/DIAGNOSTICS.md) |

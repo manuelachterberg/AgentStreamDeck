@@ -40,6 +40,19 @@ class AppearanceTests(unittest.TestCase):
         dim = frame("running", "Test", 0, 24, 80, Appearance(brightness=0.3))
         self.assertLess(sum(dim.tobytes()), sum(bright.tobytes()))
 
+    def test_native_labels_display_project_without_profile_prefix(self):
+        style = Appearance(show_slot=False)
+        for size in (72, 80, 96):
+            with self.subTest(size=size):
+                self.assertEqual(
+                    frame("idle", "Copilot VS Code:AgentStreamDeck", 0, 24, size, style, "copilot-vscode").tobytes(),
+                    frame("idle", "AgentStreamDeck", 0, 24, size, style, "copilot-vscode").tobytes(),
+                )
+        self.assertNotEqual(
+            frame("idle", "Other:AgentStreamDeck", 0, 24, 80, style, "copilot-vscode").tobytes(),
+            frame("idle", "AgentStreamDeck", 0, 24, 80, style, "copilot-vscode").tobytes(),
+        )
+
     def test_identical_pixels_still_update_focus_assignment(self):
         r = Registry(lambda _: True)
         stop = threading.Event()

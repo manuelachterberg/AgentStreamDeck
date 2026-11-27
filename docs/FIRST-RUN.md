@@ -14,6 +14,7 @@ Get from a connected deck to your first live coding-agent key. Normal installati
 | Device | Supported Mini, Original/MK.2 or XL; one per broker |
 | Windows | Reference desktop for USB and window focus |
 | Linux | Broker/systemd and rendering support; no desktop focus |
+| macOS | LaunchAgent startup, Terminal launches and System Events focus; Input Monitoring (key presses) plus Accessibility/Automation (focus) grants required |
 
 Quit Elgato Stream Deck from the tray before opening hardware. Use your normal desktop account.
 
@@ -47,7 +48,7 @@ Substitute codex, copilot-cli, copilot-vscode, gemini or cursor. Their executabl
 2. Launch an instrumented harness and send a task; observe its running key.
 3. Wait for native turn end and observe idle where supported.
 4. Trigger a supported input request and verify the profile's documented semantics.
-5. Switch away, press the agent key, and confirm the correct Windows window and keyboard focus return.
+5. Switch away, press the agent key, and confirm the correct window and keyboard focus return (Windows window, or macOS terminal application after granting the [focus permissions](features/FOCUS.md)).
 6. Minimize the window and repeat. Use one monitored session per OS window.
 7. Close the harness and confirm its slot is released. Jelly can reclaim unused keys.
 
@@ -60,7 +61,7 @@ python -m ocdeck preview --preset studio --output studio.gif
 python -m ocdeck appearance --preset studio
 ```
 
-Restart the broker to apply the saved appearance. The [startup guide](features/STARTUP.md) contains Windows and Linux restart commands. [Jelly](JELLY.md) is enabled by default; use its settings guide for quieter motion or no coffee invitations.
+Restart the broker to apply the saved appearance. The [startup guide](features/STARTUP.md) contains Windows, Linux and macOS restart commands. [Jelly](JELLY.md) is enabled by default; use its settings guide for quieter motion or no coffee invitations.
 
 ## Related guides
 
