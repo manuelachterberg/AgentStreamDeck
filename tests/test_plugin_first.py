@@ -153,6 +153,47 @@ class PluginFirstTests(unittest.TestCase):
             )
         self.assertEqual(registry.view()[0]["state"], "running")
 
+    def test_copilot_permission_notification_and_delayed_delivery(self):
+        process = {"pid": os.getpid(), "created": 1.0}
+        registry = Registry(lambda value: value == process)
+        hooks = DirectHooks(registry)
+        base = {"profile": "copilot-vscode", "parentPid": os.getpid(), "cwd": "/tmp/project"}
+
+        def emit(action, timestamp, notification=""):
+            return hooks.event(
+                {
+                    **base,
+                    "event": {
+                        "event": action,
+                        "action": action,
+                        "session": "s",
+                        "eventTime": timestamp,
+                        "notification": notification,
+                    },
+                }
+            )
+
+        with (
+            mock.patch("ocdeck.direct_hooks._identity", return_value=process),
+            mock.patch("ocdeck.direct_hooks.capture_window", return_value={}),
+        ):
+            emit("tool", 100)
+            emit("notification", 110, "permission_prompt")
+            self.assertEqual(registry.view()[0]["state"], "input")
+            self.assertIsNone(registry.view()[0]["pending"])
+            emit("result", 105)
+            self.assertEqual(registry.view()[0]["state"], "input")
+            emit("result", 120)
+            self.assertEqual(registry.view()[0]["state"], "running")
+            emit("notification", 110, "permission_prompt")
+            self.assertEqual(registry.view()[0]["state"], "running")
+            emit("notification", 130, "shell_completed")
+            self.assertEqual(registry.view()[0]["state"], "running")
+            emit("end", 140)
+            result = emit("notification", 110, "permission_prompt")
+            self.assertFalse(result["ok"])
+            self.assertIsNone(registry.view()[0]["id"])
+
 
 if __name__ == "__main__":
     unittest.main()

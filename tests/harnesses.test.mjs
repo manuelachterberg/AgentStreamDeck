@@ -64,6 +64,26 @@ test('Copilot ask_user without a request ID reports input until its result', () 
     {session_id:'s',tool_name:'ask_user',tool_result:{}}));
   assert.equal(facts.snapshot().inputNeeded, false);
 });
+test('Copilot permission notifications show input without inventing a count or surviving a result', () => {
+  const facts = new HookFacts('copilot-vscode');
+  const emit = (event, timestamp, extra={}) => facts.event(normalize('copilot-vscode', event,
+    {sessionId:'s', timestamp, ...extra}));
+  emit('PreToolUse', 100, {toolName:'shell'});
+  emit('notification', 110, {notification_type:'permission_prompt'});
+  assert.equal(facts.snapshot().inputNeeded, true);
+  assert.equal(facts.snapshot().pendingKnown, false);
+  emit('PostToolUse', 105, {toolName:'shell'});
+  assert.equal(facts.snapshot().inputNeeded, true);
+  emit('postToolUseFailure', 120, {toolName:'shell'});
+  assert.equal(facts.snapshot().inputNeeded, false);
+  emit('notification', 110, {notification_type:'permission_prompt'});
+  assert.equal(facts.snapshot().inputNeeded, false);
+  emit('notification', 130, {notification_type:'shell_completed'});
+  assert.equal(facts.snapshot().inputNeeded, false);
+  emit('SessionEnd', 140);
+  emit('notification', 110, {notification_type:'permission_prompt'});
+  assert.equal(facts.sessions.size, 0);
+});
 test('merge preserves unrelated settings/hooks, idempotent upgrade and removal', () => {
   const original={permissions:{deny:['Bash']},hooks:{Stop:[{hooks:[{type:'command',command:'my-existing-hook'}]}]}};
   const a=configuration('claude','/old repo/hook.mjs'), b=configuration('claude','/new repo/hook.mjs');

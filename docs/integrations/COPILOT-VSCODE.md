@@ -29,9 +29,9 @@ The script picks an interpreter that can import the installed package (broker ve
 
 ## What the key tells you
 
-This is a preview integration for VS Code agent hooks. Open **Chat: Configure Hooks** and verify the generated workspace hooks and trust state. Activity reporting does not guarantee approval detection. Multiple chats/tabs share an editor window, so one-touch focus selects the window, not an exact chat.
+This is a preview integration for VS Code agent hooks. Open **Chat: Configure Hooks** and verify the generated workspace hooks and trust state. Multiple chats/tabs share an editor window, so one-touch focus selects the window, not an exact chat.
 
-Public hook slots expose `pending: null` because a complete pending total is unknown. The `ask_user` tool establishes INPUT while Copilot waits for a reply, even when the hook payload has no request ID; no exact count or request-specific notification is claimed. Normal start/turn-end events establish idle, prompt/tool activity establishes running, and absent or untrustworthy state remains unknown. Other post-tool events do not mean the entire agent is idle.
+Public hook slots expose `pending: null` because a complete pending total is unknown. The `ask_user` tool and Copilot `permission_prompt` notifications establish INPUT while the session needs attention. The notification does not provide a request ID or a paired resolution event: a subsequent tool result, new prompt or turn stop clears the indication, so concurrent requests and versions that do not emit notifications cannot be tracked reliably. A permission request hook alone does not establish INPUT, because it also fires for automatically allowed tools. Normal start/turn-end events establish idle, prompt/tool activity establishes running, and absent or untrustworthy state remains unknown. Other post-tool events do not mean the entire agent is idle.
 
 ## Exact installed event mapping
 
@@ -44,6 +44,8 @@ These are the mappings shipped by this repository, not a guarantee that every in
 | `UserPromptSubmit` | `busy` |
 | `PreToolUse` | `tool` |
 | `PostToolUse` | `result` |
+| `postToolUseFailure` | `result` |
+| `notification` (`permission_prompt`) | INPUT, count unknown |
 | `Stop` | `idle` |
 | `PreCompact` | `busy` |
 

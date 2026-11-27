@@ -23,7 +23,7 @@ export const profiles = {
   'copilot-vscode': {
     label: 'Copilot VS Code', executable: 'code', config: '.github/hooks/agentdeck-copilot-vscode.json', format: 'vscode',
     events: {SessionStart:'start', SessionEnd:'end', UserPromptSubmit:'busy', PreToolUse:'tool', PostToolUse:'result',
-      Stop:'idle', PreCompact:'busy'}, questions: ['ask_user'],
+      postToolUseFailure:'result', notification:'notification', Stop:'idle', PreCompact:'busy'}, questions: ['ask_user'],
   },
   gemini: {
     label: 'Gemini', executable: 'gemini', config: '.gemini/settings.json', format: 'nested',
@@ -46,9 +46,13 @@ export function normalize(profile, event, input) {
   const session = str(input.session_id || input.sessionId || input.conversation_id);
   if (!session) return null; // Never guess identity from cwd or hook PID.
   const tool = str(input.tool_name || input.toolName);
+  const timestamp = typeof input.timestamp === 'number' ? input.timestamp
+    : typeof input.timestamp === 'string' ? Date.parse(input.timestamp) : NaN;
   return {event, action:p.events[event], session, tool, question:p.questions.includes(tool),
     request: str(input.tool_use_id || input.toolUseId),
-    notification: str(input.notification_type), failed: input.status === 'error' || input.status === 'aborted',
+    notification: str(input.notification_type || input.notificationType),
+    eventTime: Number.isFinite(timestamp) && timestamp >= 0 && timestamp <= 8640000000000000 ? timestamp : null,
+    failed: input.status === 'error' || input.status === 'aborted',
     // Only explicit terminal success; an ordinary idle/Stop is never a success claim.
     outcome: input.status === 'error' || p.events[event] === 'error' || /toolusefailure$/i.test(event) ? 'failure'
       : input.status === 'success' && ['Stop','stop','agentStop','AfterAgent'].includes(event) ? 'success' : null};
@@ -57,7 +61,7 @@ export function normalize(profile, event, input) {
 export class HookFacts {
   constructor(profile) {
     if (!profiles[profile]) throw Error('Unknown harness');
-    this.profile = profiles[profile]; this.sessions = new Map(); this.seen = false; this.broken = false;
+    this.name = profile; this.profile = profiles[profile]; this.sessions = new Map(); this.seen = false; this.broken = false;
   }
   event(e) {
     const action = this.profile.events[e.event];
@@ -69,13 +73,31 @@ export class HookFacts {
         : crypto.randomUUID()};
     }
     if (action === 'end') { this.sessions.delete(e.session); return; }
-    const s = this.sessions.get(e.session) || {status:'unknown', pending:new Set(), detail:'', inputNeeded:false};
+    if (this.name === 'copilot-vscode' && action === 'notification' && !this.sessions.has(e.session)) return;
+    const s = this.sessions.get(e.session) || {status:'unknown', pending:new Set(), detail:'', inputNeeded:false,
+      permissionInput:false, permissionTime:null, lastProgressTime:null};
     this.sessions.set(e.session, s);
     if (action === 'codex-permission') {
       s.inputNeeded = true; s.status = 'busy'; s.detail = 'Approval requested; count unknown'; return;
     }
-    if (['start','idle','busy','result','error'].includes(action)) s.inputNeeded = false;
+    if (['start','idle','busy','result','error'].includes(action)) {
+      s.inputNeeded = false;
+      if (!(Number.isFinite(e.eventTime) && s.permissionTime !== null && e.eventTime < s.permissionTime)) {
+        s.permissionInput = false; s.permissionTime = null;
+      }
+      if (Number.isFinite(e.eventTime))
+        s.lastProgressTime = Math.max(s.lastProgressTime ?? e.eventTime, e.eventTime);
+    }
     if (action === 'notification') {
+      if (this.name === 'copilot-vscode') {
+        if (e.notification === 'permission_prompt' &&
+            !(Number.isFinite(e.eventTime) && s.lastProgressTime !== null && e.eventTime < s.lastProgressTime)) {
+          s.status = 'busy'; s.permissionInput = true;
+          s.permissionTime = Number.isFinite(e.eventTime) ? e.eventTime : null;
+          s.detail = 'Approval requested; count unknown';
+        }
+        return;
+      }
       // No request ID or resolution event: do not invent a pending count.
       if (e.notification === 'permission_prompt' || e.notification === 'ToolPermission') {
         s.status = 'unknown'; s.detail = 'Permission notification; inspect harness';
@@ -114,6 +136,6 @@ export class HookFacts {
     for (const [session, s] of this.sessions) for (const id of s.pending)
       requestIds.push(crypto.createHash('sha256').update(JSON.stringify([session,id])).digest('hex'));
     return {status, pending, detail, pendingKnown:false, ...this.outcome,
-      inputNeeded:[...this.sessions.values()].some(s => s.inputNeeded), requestIds};
+      inputNeeded:[...this.sessions.values()].some(s => s.inputNeeded || s.permissionInput), requestIds};
   }
 }
