@@ -66,6 +66,19 @@ test('Copilot ask_user without a request ID reports input until its result', () 
   facts.event(normalize('copilot-vscode','PreToolUse', {session_id:'s',tool_name:'AskUserQuestion'}));
   assert.equal(facts.snapshot().inputNeeded, true);
 });
+test('Copilot VS Code child hooks cannot create or remove root chat slots', () => {
+  const facts = new HookFacts('copilot-vscode');
+  const child = normalize('copilot-vscode','SessionStart', {session_id:'child',agent_id:'child-agent'});
+  assert.equal(child.subagent, true);
+  assert.ok(!JSON.stringify(child).includes('child-agent'));
+  facts.event(child);
+  assert.equal(facts.sessions.size, 0);
+  facts.event(normalize('copilot-vscode','SessionStart', {session_id:'root'}));
+  facts.event(normalize('copilot-vscode','SessionEnd', {session_id:'root',agent_id:'child-agent'}));
+  assert.equal(facts.sessions.size, 1);
+  facts.event(normalize('copilot-vscode','SessionEnd', {session_id:'root'}));
+  assert.equal(facts.sessions.size, 0);
+});
 test('Copilot permission notifications show input without inventing a count or surviving a result', () => {
   const facts = new HookFacts('copilot-vscode');
   const emit = (event, timestamp, extra={}) => facts.event(normalize('copilot-vscode', event,

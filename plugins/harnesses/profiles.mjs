@@ -50,6 +50,7 @@ export function normalize(profile, event, input) {
   const timestamp = typeof input.timestamp === 'number' ? input.timestamp
     : typeof input.timestamp === 'string' ? Date.parse(input.timestamp) : NaN;
   return {event, action:p.events[event], session, tool, question:p.questions.includes(tool),
+    subagent: profile === 'copilot-vscode' && Boolean(input.agent_id || input.agentId),
     request: str(input.tool_use_id || input.toolUseId),
     notification: str(input.notification_type || input.notificationType),
     eventTime: Number.isFinite(timestamp) && timestamp >= 0 && timestamp <= 8640000000000000 ? timestamp : null,
@@ -67,6 +68,7 @@ export class HookFacts {
   event(e) {
     const action = this.profile.events[e.event];
     if (!action || typeof e.session !== 'string' || !e.session) return;
+    if (this.name === 'copilot-vscode' && e.subagent) return;
     this.seen = true;
     if (e.outcome === 'success' || e.outcome === 'failure') {
       this.outcome = {outcome:e.outcome, outcomeId:e.request

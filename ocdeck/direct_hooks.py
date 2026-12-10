@@ -102,6 +102,8 @@ class DirectHooks:
             raise ValueError("Invalid native hook action/session")
         if type(parent_pid) is not int or parent_pid <= 0:
             raise ValueError("Invalid native hook parent process")
+        if profile == "copilot-vscode" and event.get("subagent") is True:
+            return {"ok": True, "ignored": "subagent"}
         key = self.key(profile, session)
         if action == "end":
             self.registry.remove(key)

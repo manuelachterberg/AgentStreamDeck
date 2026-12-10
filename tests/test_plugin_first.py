@@ -224,6 +224,24 @@ class PluginFirstTests(unittest.TestCase):
             hooks.event({**base, "event": {"action": "start", "session": "old"}})
             self.assertEqual(registry.view()[0]["state"], "idle")
 
+    def test_copilot_subagent_hooks_do_not_register_or_end_parent(self):
+        process = {"pid": os.getpid(), "created": 1.0}
+        registry = Registry(lambda value: value == process)
+        hooks = DirectHooks(registry)
+        base = {"profile": "copilot-vscode", "parentPid": os.getpid(), "cwd": "/tmp/project"}
+        with (
+            mock.patch("ocdeck.direct_hooks._identity", return_value=process),
+            mock.patch("ocdeck.direct_hooks.capture_window", return_value={}),
+        ):
+            result = hooks.event({**base, "event": {"action": "start", "session": "child", "subagent": True}})
+            self.assertEqual(result["ignored"], "subagent")
+            self.assertIsNone(registry.view()[0]["id"])
+            hooks.event({**base, "event": {"action": "start", "session": "parent"}})
+            hooks.event({**base, "event": {"action": "end", "session": "parent", "subagent": True}})
+            self.assertIsNotNone(registry.view()[0]["id"])
+            hooks.event({**base, "event": {"action": "end", "session": "parent"}})
+            self.assertIsNone(registry.view()[0]["id"])
+
 
 if __name__ == "__main__":
     unittest.main()
