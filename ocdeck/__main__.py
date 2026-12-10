@@ -56,6 +56,9 @@ def main():
     hp.add_argument("--project", default=".")
     hp.add_argument("--remove", action="store_true")
     hp.add_argument("--dry-run", action="store_true")
+    copilot = sub.add_parser("copilot-vscode", help="Configure inactivity thresholds; restart broker to apply")
+    copilot.add_argument("--gray-after-minutes", type=int)
+    copilot.add_argument("--remove-after-minutes", type=int)
     hl = sub.add_parser("harness-launch")
     hl.add_argument("--profile", required=True, choices=PROFILES)
     hl.add_argument("--executable")
@@ -169,6 +172,29 @@ def main():
             from .harness import install
 
             return install(args.profile, args.project, args.remove, args.dry_run)
+        elif args.command == "copilot-vscode":
+            from .common import atomic_json
+            from .settings import validate_config
+
+            config = load_config()
+            changes = {
+                name: value
+                for name, value in (
+                    ("gray_after_minutes", args.gray_after_minutes),
+                    ("remove_after_minutes", args.remove_after_minutes),
+                )
+                if value is not None
+            }
+            if changes:
+                config["copilot_vscode"] = {**config.get("copilot_vscode", {}), **changes}
+                validate_config(config)
+                atomic_json(home() / "config.json", config)
+            print(
+                json.dumps(
+                    {"gray_after_minutes": 30, "remove_after_minutes": 120, **config.get("copilot_vscode", {})},
+                    indent=2,
+                )
+            )
         elif args.command == "harness-launch":
             from .harness import launch
 

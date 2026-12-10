@@ -31,7 +31,9 @@ The script picks an interpreter that can import the installed package (broker ve
 
 This is a preview integration for VS Code agent hooks. Open **Chat: Configure Hooks** and verify the generated workspace hooks and trust state. Multiple chats/tabs share an editor window, so one-touch focus selects the window, not an exact chat.
 
-Public hook slots expose `pending: null` because a complete pending total is unknown. The `ask_user` tool and Copilot `permission_prompt` notifications establish INPUT while the session needs attention. The notification does not provide a request ID or a paired resolution event: a subsequent tool result, new prompt or turn stop clears the indication, so concurrent requests and versions that do not emit notifications cannot be tracked reliably. A permission request hook alone does not establish INPUT, because it also fires for automatically allowed tools. Normal start/turn-end events establish idle, prompt/tool activity establishes running, and absent or untrustworthy state remains unknown. Other post-tool events do not mean the entire agent is idle.
+Public hook slots expose `pending: null` because a complete pending total is unknown. The `ask_user` / `AskUserQuestion` tool and Copilot `permission_prompt` / `elicitation_dialog` notifications establish INPUT while the session needs attention. The notification does not provide a request ID or a paired resolution event: a subsequent tool result, new prompt or turn stop clears the indication, so concurrent requests and versions that do not emit notifications cannot be tracked reliably. A permission request hook alone does not establish INPUT, because it also fires for automatically allowed tools. Normal start/turn-end events establish idle, prompt/tool activity establishes running, and absent or untrustworthy state remains unknown. Other post-tool events do not mean the entire agent is idle.
+
+VS Code keeps multiple chats in one editor process, so old chats can remain registered even when they are not selected. After 30 minutes without a hook event their keys turn gray (`INACTIVE`); after two hours they are released even if VS Code stays open. A new event from that chat registers it again. A delivered `sessionEnd` removes it immediately. Configure the thresholds (in minutes) with `python -m ocdeck copilot-vscode --gray-after-minutes 30 --remove-after-minutes 120`, then restart the broker. The gray threshold must be less than the removal threshold; do not use inactivity as evidence that the chat was closed.
 
 ## Exact installed event mapping
 
@@ -45,7 +47,7 @@ These are the mappings shipped by this repository, not a guarantee that every in
 | `PreToolUse` | `tool` |
 | `PostToolUse` | `result` |
 | `postToolUseFailure` | `result` |
-| `notification` (`permission_prompt`) | INPUT, count unknown |
+| `notification` (`permission_prompt` or `elicitation_dialog`) | INPUT, count unknown |
 | `Stop` | `idle` |
 | `PreCompact` | `busy` |
 

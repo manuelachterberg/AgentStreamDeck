@@ -35,6 +35,13 @@ def validate_config(config):
             raise ValueError(f"controls.{key} must be {low}..{high}")
     if type(config.get("slots", 6)) is not int or config.get("slots", 6) not in (6, 15, 32):
         raise ValueError("slots must be 6, 15 or 32 (mock capacity; physical deck auto-detects)")
+    copilot = config.get("copilot_vscode", {})
+    if not isinstance(copilot, dict) or set(copilot) - {"gray_after_minutes", "remove_after_minutes"}:
+        raise ValueError("Unknown copilot_vscode option")
+    gray = copilot.get("gray_after_minutes", 30)
+    remove = copilot.get("remove_after_minutes", 120)
+    if type(gray) is not int or type(remove) is not int or not 1 <= gray < remove <= 10080:
+        raise ValueError("copilot_vscode requires 1 <= gray_after_minutes < remove_after_minutes <= 10080")
     for name in ("check_updates", "auto_restart_on_upgrade", "allow_elgato", "animations", "ready"):
         if name in config and type(config[name]) is not bool:
             raise ValueError(name + " must be boolean")

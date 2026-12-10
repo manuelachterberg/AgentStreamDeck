@@ -13,6 +13,7 @@ AgentStreamDeck reads `config.json` from `%USERPROFILE%\.opencode-deck` on Windo
 | `ready` | `true` | Initial READY artwork when no agents are registered |
 | `serial` | omitted | Select an exact detected serial; one device per broker |
 | `slots` | `6` | Mock capacity: 6, 15 or 32; physical deck capacity is detected |
+| `copilot_vscode` | gray after 30 min, remove after 120 min | `gray_after_minutes` and `remove_after_minutes`: integers with 1 <= gray < remove <= 10080; [Copilot inactivity](../integrations/COPILOT-VSCODE.md#what-the-key-tells-you) |
 | `allow_elgato` | `false` | Advanced bypass of the competing-process guard |
 | `check_updates` | `true` on hardware | PyPI version lookup; mock defaults false unless explicitly enabled |
 | `auto_restart_on_upgrade` | `true` | Watch installed package for verified version changes and restart |

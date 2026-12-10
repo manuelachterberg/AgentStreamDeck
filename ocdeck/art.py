@@ -2,7 +2,7 @@
 
 import math
 from functools import lru_cache
-from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageChops
+from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageChops, ImageOps
 from .appearance import Appearance, THEMES, HARNESS_NAMES
 from .direct_hooks import PROFILES
 from pathlib import Path
@@ -13,8 +13,16 @@ PALETTE = {
     "input": (255, 55, 75),
     "ready": (50, 204, 255),
     "unknown": (255, 179, 46),
+    "stale": (125, 135, 145),
 }
-LABELS = {"running": "RUNNING", "idle": "IDLE", "input": "INPUT", "ready": "READY", "unknown": "LINK ?"}
+LABELS = {
+    "running": "RUNNING",
+    "idle": "IDLE",
+    "input": "INPUT",
+    "ready": "READY",
+    "unknown": "LINK ?",
+    "stale": "INACTIVE",
+}
 
 LOGOS = {}
 for _name in ("opencode", "claude", "copilot", "gemini", "cursor", "hermes", "langdock"):
@@ -30,7 +38,9 @@ def frame(state, label, slot, phase, size=80, style=Appearance(), harness="openc
     # Draw at 2x for smooth curves, then downsample. Discrete phases bound cache size; one cycle has 96 phases.
     im = Image.new("RGB", (160, 160), (3, 6, 10))
     d = ImageDraw.Draw(im)
-    color = tuple(bytes.fromhex(THEMES[style.theme][list(PALETTE).index(state)]))
+    color = (
+        PALETTE["stale"] if state == "stale" else tuple(bytes.fromhex(THEMES[style.theme][list(PALETTE).index(state)]))
+    )
     t = phase / 96 * 2 * math.pi
     pulse = (1 + math.sin(t)) / 2
     power = 0.45 + 0.55 * pulse if state == "input" else 0.55 + 0.25 * pulse
@@ -54,7 +64,7 @@ def frame(state, label, slot, phase, size=80, style=Appearance(), harness="openc
         d.ellipse((61, 34, 99, 72), fill=c)
         d.text(
             (80, 53),
-            {"running": ">", "idle": "II", "input": "!", "unknown": "?"}.get(state, "+"),
+            {"running": ">", "idle": "II", "input": "!", "unknown": "?", "stale": "-"}.get(state, "+"),
             font=ImageFont.load_default(size=24),
             fill="black",
             anchor="mm",
@@ -104,6 +114,8 @@ def frame(state, label, slot, phase, size=80, style=Appearance(), harness="openc
         ticker = style.text_effect == "ticker" and field in ("project", "alias") and state != "ready"
         render_text(im, text, y, height, fill, style, phase, ticker)
     im = im.resize((size, size), Image.Resampling.LANCZOS)
+    if state == "stale":
+        im = ImageOps.grayscale(im).convert("RGB")
     gain = style.brightness * (1 - style.intensity * 0.22 * (1 - pulse) if style.effect == "glow" else 1)
     return ImageEnhance.Brightness(im).enhance(gain) if gain != 1 else im
 
@@ -150,10 +162,10 @@ def draw_background(d, color, pulse_color, style):
 
 
 def draw_badge(d, state, color, kind):
-    symbol = {"running": ">", "idle": "II", "input": "!", "unknown": "?"}[state]
+    symbol = {"running": ">", "idle": "II", "input": "!", "unknown": "?", "stale": "-"}[state]
     if kind == "pill":
         d.rounded_rectangle((111, 10, 150, 30), radius=7, fill=color)
-        label = {"running": "RUN", "idle": "IDLE", "input": "ASK", "unknown": "?"}[state]
+        label = {"running": "RUN", "idle": "IDLE", "input": "ASK", "unknown": "?", "stale": "OLD"}[state]
         d.text((131, 20), label, font=ImageFont.load_default(size=10), fill="black", anchor="mm")
     elif kind == "ring":
         d.ellipse((125, 10, 149, 34), outline=color, width=3)

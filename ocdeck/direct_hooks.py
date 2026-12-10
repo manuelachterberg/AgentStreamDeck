@@ -51,7 +51,8 @@ class DirectHooks:
         key = self.key(profile, session)
         state = self.states.get(key)
         if state and (
-            self.registry.probe(state["process"]) is not True
+            key not in self.registry.records
+            or self.registry.probe(state["process"]) is not True
             or (profile == "hermes" and state["process"]["pid"] != parent_pid)
         ):
             self.registry.remove(key)
@@ -108,7 +109,7 @@ class DirectHooks:
             return {"ok": True, "removed": True}
         if profile == "copilot-vscode" and action == "notification":
             owner = self.states.get(key)
-            if not owner or self.registry.probe(owner["process"]) is not True:
+            if not owner or key not in self.registry.records or self.registry.probe(owner["process"]) is not True:
                 return {"ok": False, "reason": "notification has no active session"}
         key, state = self._register(profile, session, parent_pid, body.get("cwd", "."))
         request = event.get("request") if isinstance(event.get("request"), str) else ""
@@ -165,7 +166,7 @@ class DirectHooks:
         elif action == "notification":
             if profile == "copilot-vscode":
                 previous = state["last_progress_time"]
-                if event.get("notification") == "permission_prompt" and not (
+                if event.get("notification") in ("permission_prompt", "elicitation_dialog") and not (
                     event_time is not None and previous is not None and event_time < previous
                 ):
                     state["status"] = "busy"

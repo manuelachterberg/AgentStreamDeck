@@ -94,6 +94,42 @@ class ModelTests(unittest.TestCase):
         self.r.sweep()
         self.assertEqual(self.r.view()[0]["state"], "off")
 
+    def test_copilot_inactivity_grays_then_releases_only_that_session(self):
+        self.r = Registry(lambda p: True, clock=lambda: self.now, copilot_gray_after=1800, copilot_remove_after=7200)
+        for key, harness in (("chat-1", "copilot-vscode"), ("chat-2", "copilot-vscode"), ("cli", "copilot-cli")):
+            self.r.upsert(
+                {
+                    "id": key,
+                    "process": {"pid": 1},
+                    "harness": harness,
+                    "eventDriven": True,
+                    "label": "Same project",
+                }
+            )
+            self.state(key=key)
+        self.now += 1800
+        self.assertEqual([v["state"] for v in self.r.view()[:3]], ["stale", "stale", "idle"])
+        self.r.upsert({"id": "chat-2", "process": {"pid": 1}, "harness": "copilot-vscode", "eventDriven": True})
+        self.state(key="chat-2", seq=2)
+        self.assertEqual(self.r.view()[1]["state"], "idle")
+        old = self.r.view()[0]
+        self.now += 5400
+        self.r.sweep()
+        self.assertIsNone(self.r.view()[0]["id"])
+        self.assertIsNone(self.r.resolve(old["slot"], old["generation"], old["id"]))
+        self.assertEqual(self.r.view()[1]["state"], "stale")
+        self.assertEqual(self.r.view()[2]["state"], "idle")
+
+    def test_copilot_threshold_validation(self):
+        from ocdeck.settings import validate_config
+
+        for value in (0, 120, True, 120.5):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_config({"copilot_vscode": {"gray_after_minutes": value}})
+        with self.assertRaises(ValueError):
+            validate_config({"copilot_vscode": {"remove_after_minutes": 30}})
+        validate_config({"copilot_vscode": {"gray_after_minutes": 10, "remove_after_minutes": 20}})
+
     def test_sequences_and_retired_producers(self):
         self.add()
         self.state(seq=10)

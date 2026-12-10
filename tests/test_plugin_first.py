@@ -189,10 +189,40 @@ class PluginFirstTests(unittest.TestCase):
             self.assertEqual(registry.view()[0]["state"], "running")
             emit("notification", 130, "shell_completed")
             self.assertEqual(registry.view()[0]["state"], "running")
+            emit("notification", 135, "elicitation_dialog")
+            self.assertEqual(registry.view()[0]["state"], "input")
             emit("end", 140)
             result = emit("notification", 110, "permission_prompt")
             self.assertFalse(result["ok"])
             self.assertIsNone(registry.view()[0]["id"])
+
+    def test_expired_copilot_chat_restarts_with_fresh_state(self):
+        clock = [0.0]
+        process = {"pid": os.getpid(), "created": 1.0}
+        registry = Registry(
+            lambda value: value == process,
+            clock=lambda: clock[0],
+            copilot_gray_after=1800,
+            copilot_remove_after=7200,
+        )
+        hooks = DirectHooks(registry)
+        base = {"profile": "copilot-vscode", "parentPid": os.getpid(), "cwd": "/tmp/project"}
+        with (
+            mock.patch("ocdeck.direct_hooks._identity", return_value=process),
+            mock.patch("ocdeck.direct_hooks.capture_window", return_value={}),
+        ):
+            hooks.event({**base, "event": {"action": "tool", "session": "old", "question": True}})
+            self.assertEqual(registry.view()[0]["state"], "input")
+            clock[0] = 7200
+            registry.sweep()
+            self.assertIsNone(registry.view()[0]["id"])
+            result = hooks.event(
+                {**base, "event": {"action": "notification", "session": "old", "notification": "permission_prompt"}}
+            )
+            self.assertFalse(result["ok"])
+            self.assertIsNone(registry.view()[0]["id"])
+            hooks.event({**base, "event": {"action": "start", "session": "old"}})
+            self.assertEqual(registry.view()[0]["state"], "idle")
 
 
 if __name__ == "__main__":

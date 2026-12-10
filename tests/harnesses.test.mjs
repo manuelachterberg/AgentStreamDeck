@@ -63,6 +63,8 @@ test('Copilot ask_user without a request ID reports input until its result', () 
   facts.event(normalize('copilot-vscode','PostToolUse',
     {session_id:'s',tool_name:'ask_user',tool_result:{}}));
   assert.equal(facts.snapshot().inputNeeded, false);
+  facts.event(normalize('copilot-vscode','PreToolUse', {session_id:'s',tool_name:'AskUserQuestion'}));
+  assert.equal(facts.snapshot().inputNeeded, true);
 });
 test('Copilot permission notifications show input without inventing a count or surviving a result', () => {
   const facts = new HookFacts('copilot-vscode');
@@ -80,6 +82,8 @@ test('Copilot permission notifications show input without inventing a count or s
   assert.equal(facts.snapshot().inputNeeded, false);
   emit('notification', 130, {notification_type:'shell_completed'});
   assert.equal(facts.snapshot().inputNeeded, false);
+  emit('notification', 140, {notification_type:'elicitation_dialog'});
+  assert.equal(facts.snapshot().inputNeeded, true);
   emit('SessionEnd', 140);
   emit('notification', 110, {notification_type:'permission_prompt'});
   assert.equal(facts.sessions.size, 0);

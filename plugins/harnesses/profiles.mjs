@@ -23,7 +23,8 @@ export const profiles = {
   'copilot-vscode': {
     label: 'Copilot VS Code', executable: 'code', config: '.github/hooks/agentdeck-copilot-vscode.json', format: 'vscode',
     events: {SessionStart:'start', SessionEnd:'end', UserPromptSubmit:'busy', PreToolUse:'tool', PostToolUse:'result',
-      postToolUseFailure:'result', notification:'notification', Stop:'idle', PreCompact:'busy'}, questions: ['ask_user'],
+      postToolUseFailure:'result', notification:'notification', Stop:'idle', PreCompact:'busy'},
+    questions: ['ask_user', 'AskUserQuestion'],
   },
   gemini: {
     label: 'Gemini', executable: 'gemini', config: '.gemini/settings.json', format: 'nested',
@@ -90,7 +91,7 @@ export class HookFacts {
     }
     if (action === 'notification') {
       if (this.name === 'copilot-vscode') {
-        if (e.notification === 'permission_prompt' &&
+        if (['permission_prompt', 'elicitation_dialog'].includes(e.notification) &&
             !(Number.isFinite(e.eventTime) && s.lastProgressTime !== null && e.eventTime < s.lastProgressTime)) {
           s.status = 'busy'; s.permissionInput = true;
           s.permissionTime = Number.isFinite(e.eventTime) ? e.eventTime : null;

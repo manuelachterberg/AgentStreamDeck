@@ -77,7 +77,14 @@ class Broker:
             with os.fdopen(fd, "w", encoding="ascii") as f:
                 f.write(secrets.token_hex(32))
         self.token = (self.root / "token").read_text(encoding="ascii").strip()
-        self.registry = Registry(probe, slots=self.config.get("slots", 6), secrets=(self.token,))
+        copilot = self.config.get("copilot_vscode", {})
+        self.registry = Registry(
+            probe,
+            slots=self.config.get("slots", 6),
+            secrets=(self.token,),
+            copilot_gray_after=copilot.get("gray_after_minutes", 30) * 60,
+            copilot_remove_after=copilot.get("remove_after_minutes", 120) * 60,
+        )
         self.direct_hooks = DirectHooks(self.registry)
         self.alerts = Alerts(self.config)
         self.update = None

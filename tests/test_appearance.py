@@ -25,11 +25,17 @@ class AppearanceTests(unittest.TestCase):
             for layout in ("classic", "harness", "minimal"):
                 a = Appearance(theme=theme, layout=layout, secondary="custom", custom_text="Long text " * 20)
                 for harness in ("opencode", "claude", "copilot", "gemini", "cursor", "custom"):
-                    for state in ("running", "idle", "input", "ready", "unknown", "off"):
+                    for state in ("running", "idle", "input", "ready", "unknown", "stale", "off"):
                         im = frame(state, "Project", 0, 12, 80, a, harness)
                         self.assertEqual(im.size, (80, 80))
                         if state == "off":
                             self.assertIsNone(im.getbbox())
+        for size in (72, 80, 96):
+            stale = frame("stale", "Chat", 0, 12, size, Appearance(layout="harness"), "copilot-vscode")
+            self.assertEqual(stale.size, (size, size))
+            self.assertNotEqual(stale.tobytes(), frame("idle", "Chat", 0, 12, size).tobytes())
+            pixel = stale.getpixel((size // 2, size // 2))
+            self.assertEqual(pixel[0], pixel[1])
 
     def test_motion_and_brightness(self):
         a = Appearance()

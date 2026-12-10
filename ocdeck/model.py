@@ -8,8 +8,19 @@ from .security import scrub_text
 
 
 class Registry:
-    def __init__(self, probe, clock=time.monotonic, stale_after=10, slots=6, secrets=()):
+    def __init__(
+        self,
+        probe,
+        clock=time.monotonic,
+        stale_after=10,
+        slots=6,
+        secrets=(),
+        copilot_gray_after=1800,
+        copilot_remove_after=7200,
+    ):
         self.probe, self.clock, self.stale_after = probe, clock, stale_after
+        self.copilot_gray_after = copilot_gray_after
+        self.copilot_remove_after = copilot_remove_after
         self.secrets = secrets
         if slots not in (6, 15, 32):
             raise ValueError("slots must be 6, 15 or 32")
@@ -152,7 +163,11 @@ class Registry:
     def sweep(self):
         with self.lock:
             for key, record in list(self.records.items()):
-                if self.probe(record["process"]) is False:
+                if self.probe(record["process"]) is False or (
+                    record["harness"] == "copilot-vscode"
+                    and record["eventDriven"]
+                    and self.clock() - record["lastSeen"] >= self.copilot_remove_after
+                ):
                     self.remove(key)
 
     def view(self):
@@ -163,6 +178,12 @@ class Registry:
                 state = "off"
                 if r:
                     if (
+                        r["harness"] == "copilot-vscode"
+                        and r["eventDriven"]
+                        and self.clock() - r["lastSeen"] >= self.copilot_gray_after
+                    ):
+                        state = "stale"
+                    elif (
                         not r.get("eventDriven")
                         and self.clock() - r["lastState"] > self.stale_after
                         or r["status"] == "unknown"

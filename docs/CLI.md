@@ -31,6 +31,7 @@ python -m ocdeck appearance --help
 | [`identity`](#identity) | Print the exact PID and process creation timestamp for a local process. |
 | [`install-plugin`](#install-plugin) | Install the global OpenCode adapter after `install` creates runtime metadata. |
 | [`harness-install`](#harness-install) | Merge, preview or remove one project’s native hooks. |
+| [`copilot-vscode`](#copilot-vscode) | Set VS Code chat inactivity thresholds. |
 | [`harness-launch`](#harness-launch) | Optional managed hook supervisor. |
 | [`harness-worker`](#harness-worker) | Internal hook-harness supervisor taking a generated JSON specification. |
 | [`start`](#start) | Optional compatibility wrapper selecting OpenCode or a native-hook profile. |
@@ -246,6 +247,16 @@ python -m ocdeck install-plugin [-h] [--mode {server,tui}]
 |---|---|---|
 | `--mode` | `'server'` | server, tui |
 | `--config-dir` | `none` | string |
+
+## copilot-vscode
+
+Configure how long Copilot VS Code chats without hook activity remain visible. Defaults: gray after 30 minutes, remove after 120 minutes. Omitted flags retain saved values. Run without flags to show saved values; restart the broker after changing them.
+
+```text
+python -m ocdeck copilot-vscode [--gray-after-minutes N] [--remove-after-minutes N]
+```
+
+Both values must be integers with `1 <= gray < remove <= 10080`. See the [integration guide](integrations/COPILOT-VSCODE.md#what-the-key-tells-you).
 
 ## harness-install
 
