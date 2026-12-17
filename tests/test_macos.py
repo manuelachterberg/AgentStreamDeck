@@ -150,6 +150,20 @@ class FocusTests(unittest.TestCase):
         result, _ = self._activate(record, [(0, "4242"), (0, "project-unconfirmed,4242")])
         self.assertFalse(result["ok"])
 
+    def test_vscode_agents_window_fallback_requires_unique_confirmed_window(self):
+        record = {**self._record(), "harness": "copilot-vscode", "label": "Copilot VS Code:project"}
+        result, calls = self._activate(record, [(0, "4242"), (0, "agents-ok,4242")])
+        self.assertTrue(result["ok"])
+        self.assertIn("Select the chat", result["detail"])
+        self.assertEqual(calls[-1], (4242, "project"))
+        self.assertIn('if name of candidate is "Agents"', focus._MACOS_RAISE)
+        self.assertIn("if matchCount is 0 then", focus._MACOS_RAISE)
+        result, _ = self._activate(record, [(0, "4242"), (0, "agents-ambiguous,2")])
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["matches"], 2)
+        result, _ = self._activate(record, [(0, "4242"), (0, "agents-ok,900")])
+        self.assertFalse(result["ok"])
+
     def test_vscode_without_project_label_does_not_activate(self):
         record = {**self._record(), "harness": "copilot-vscode", "label": "Copilot VS Code"}
         result, calls = self._activate(record, [(0, "4242")])

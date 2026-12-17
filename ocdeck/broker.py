@@ -139,6 +139,8 @@ class Broker:
                         self.alerts.observe(self.registry.view())
                 return {"accepted": accepted, "epoch": self.registry.epoch}
             if method == "DELETE":
+                if body:
+                    return {"removed": self.registry.remove_owned(key, body.get("process"), body.get("producer"))}
                 self.registry.remove(key)
                 return {"ok": True}
         if method == "POST" and path == "/v1/focus":

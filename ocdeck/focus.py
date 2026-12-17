@@ -128,6 +128,18 @@ _MACOS_RAISE = """on run argv
 				end if
 			end repeat
 			set matchCount to count of matches
+			set matchKind to "project"
+			if matchCount is 0 then
+				repeat with candidate in windows of proc
+					if name of candidate is "Agents" then set end of matches to candidate
+				end repeat
+				set agentCount to count of matches
+				if agentCount > 1 then return "agents-ambiguous," & (agentCount as text)
+				if agentCount is 1 then
+					set matchCount to 1
+					set matchKind to "agents"
+				end if
+			end if
 			if matchCount is not 1 then return "project-ambiguous," & (matchCount as text)
 			set targetWindow to item 1 of matches
 			set expectedName to name of targetWindow
@@ -135,7 +147,7 @@ _MACOS_RAISE = """on run argv
 			perform action "AXRaise" of targetWindow
 			delay 0.3
 			set frontPid to unix id of first process whose frontmost is true
-			if frontPid is targetPid and (name of first window of proc) is expectedName then return "project-ok," & (frontPid as text)
+			if frontPid is targetPid and (name of first window of proc) is expectedName then return (matchKind & "-ok," & (frontPid as text))
 			return "project-unconfirmed," & (frontPid as text)
 		end if
 		if windowCount > 1 then return "ambiguous," & (windowCount as text)
@@ -248,6 +260,22 @@ def _activate_macos(record, runner=None):
             "reason": "VS Code project window not uniquely matched by name",
             "matches": int(count or 0),
         }
+    if front == "agents-ambiguous":
+        return {
+            "ok": False,
+            "reason": "VS Code Agents window not uniquely matched",
+            "matches": int(count or 0),
+        }
+    if front == "agents-ok":
+        if int(count or 0) == target:
+            return {
+                "ok": True,
+                "windowPid": target,
+                "method": "System Events (Agents window)",
+                "keyboardFocus": True,
+                "detail": "Select the chat in the Agents window",
+            }
+        return {"ok": False, "reason": "macOS did not confirm the requested VS Code application"}
     if front == "project-ok":
         if int(count or 0) == target:
             return {"ok": True, "windowPid": target, "method": "System Events", "keyboardFocus": True}

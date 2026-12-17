@@ -20,8 +20,13 @@ function chatFromUrl(value) {
 function publish(chat) {
   if (!port || !chat) return;
   const items = [...tabStates.values()].filter((item) => item.chat === chat);
+  if (!items.length) {
+    port.postMessage({ type: "closed", chat });
+    knownChats.delete(chat);
+    return;
+  }
   const item = items.find((value) => value.state === "busy") || items.find((value) => value.state === "idle") || items[0];
-  port.postMessage({ type: "status", chat, state: item?.state || "unknown", probe: item?.probe || "closed" });
+  port.postMessage({ type: "status", chat, state: item.state, probe: item.probe });
 }
 
 function updateTab(tabId, value) {
@@ -88,7 +93,7 @@ chrome.runtime.onMessage.addListener((message, sender) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => updateTab(tabId, null));
 chrome.tabs.onUpdated.addListener((tabId, change) => {
-  if (change.status === "loading" || (change.url && chatFromUrl(change.url) !== tabStates.get(tabId)?.chat)) {
+  if (change.url && chatFromUrl(change.url) !== tabStates.get(tabId)?.chat) {
     updateTab(tabId, null);
   }
 });

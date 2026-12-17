@@ -103,6 +103,9 @@ class NativeHost:
             raise ValueError("Invalid Langdock status")
         if probe not in ("hidden", "no-controls", "stop", "send", "closed"):
             raise ValueError("Invalid Langdock status diagnostic")
+        if probe == "closed":
+            self.remove(chat)
+            return
         key = "langdock-" + chat.replace("-", "")
         request(
             "POST",
@@ -128,11 +131,29 @@ class NativeHost:
         if not result.get("accepted"):
             raise RuntimeError("Broker rejected Langdock status")
 
+    def remove(self, chat):
+        if not isinstance(chat, str) or not CHAT.fullmatch(chat):
+            raise ValueError("Invalid Langdock chat identifier")
+        with self.lock:
+            if chat not in self.sessions:
+                return
+        key = "langdock-" + chat.replace("-", "")
+        request(
+            "DELETE",
+            "/v1/instances/" + key,
+            {"process": self.process, "producer": self.producer},
+            root=self.root,
+        )
+        with self.lock:
+            self.sessions.pop(chat, None)
+
     def receive(self, message):
         if not isinstance(message, dict):
             raise ValueError("Native message must be an object")
         if message.get("type") == "status":
             self.sync(message.get("chat"), message.get("state"), message.get("probe"))
+        elif message.get("type") == "closed":
+            self.remove(message.get("chat"))
         elif message.get("type") == "focus-result":
             key, ok = message.get("request"), message.get("ok")
             if not isinstance(key, str) or type(ok) is not bool:

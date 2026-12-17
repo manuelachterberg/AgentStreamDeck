@@ -21,9 +21,13 @@ The extension reads only the current chat URL and the visibility of the
 German stop and **Nachricht senden** buttons. The observed stop labels are
 **Generierung stoppen** and **Antwort stoppen und Prompts in der Warteschlange
 pausieren**. A visible stop button means running; a visible send button means idle. A hidden page,
-unrecognized control or missing update means unknown, not idle. A visited
-chat retains an unknown key when its tab is closed while the bridge is open.
-Closing the browser removes the bridge's keys. Key labels use the first eight
+unrecognized control or missing update means unknown, not idle. Closing or
+navigating away from the last tab for a chat releases its key; another open
+tab for the same chat keeps it. Closing the browser removes the bridge's keys.
+After updating, reload the unpacked extension in `vivaldi://extensions` and
+fully reload each existing Langdock tab (`Cmd+Shift+R` on macOS) so it receives
+the new content script. An `Extension context invalidated` error refers to an
+old script; reload that tab before testing. Key labels use the first eight
 characters of the chat ID, not chat titles.
 
 Focus selects an existing `https://app.langdock.com/chat/<uuid>` tab only. It

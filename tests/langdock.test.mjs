@@ -35,7 +35,7 @@ test("Langdock sends only validated metadata and focuses one exact chat", async 
   incoming.fire({ type: "status", chat, state: "busy", probe: "stop", content: "private" }, { frameId: 0, url: page, tab: { id: 5 } });
   assert.deepEqual(JSON.parse(JSON.stringify(messages.at(-1))), { type: "status", chat, state: "busy", probe: "stop" });
   incoming.fire({ type: "status", chat, state: "idle", probe: "send" }, { frameId: 0, url: "https://evil.test/chat/" + chat, tab: { id: 5 } });
-  assert.equal(messages.at(-1).state, "unknown");
+  assert.deepEqual(JSON.parse(JSON.stringify(messages.at(-1))), { type: "closed", chat });
   await nativeMessage.fire({ type: "focus", chat, request: "one" });
   assert.equal(messages.at(-1).ok, true);
   tabs = [tabs[0], { id: 6, windowId: 7, url: page }];
@@ -44,6 +44,41 @@ test("Langdock sends only validated metadata and focuses one exact chat", async 
   tabs = [{ id: 5, windowId: 7, url: `https://app.langdock.com.evil.test/chat/${chat}` }];
   await nativeMessage.fire({ type: "focus", chat, request: "three" });
   assert.equal(messages.at(-1).ok, false);
+});
+
+test("Langdock releases only the last tab and does not restore closed chats on reconnect", () => {
+  const messages = [];
+  const incoming = event(), removed = event(), updated = event();
+  const disconnects = [];
+  const chrome = {
+    runtime: {
+      connectNative: () => {
+        const onDisconnect = event();
+        disconnects.push(onDisconnect);
+        return { onMessage: event(), onDisconnect, postMessage: (msg) => messages.push(msg) };
+      },
+      onMessage: incoming,
+    },
+    tabs: { onRemoved: removed, onUpdated: updated },
+  };
+  let reconnect;
+  vm.runInNewContext(fs.readFileSync("plugins/langdock/background.js", "utf8"), {
+    chrome, URL, console, Map, Set, clearTimeout() {}, setTimeout(fn) { reconnect = fn; },
+  });
+  const send = (id) => incoming.fire(
+    { type: "status", chat, state: "idle", probe: "send" }, { frameId: 0, url: page, tab: { id } }
+  );
+  send(5); send(6);
+  updated.fire(5, { status: "loading" });
+  assert.equal(messages.at(-1).type, "status");
+  removed.fire(5);
+  assert.equal(messages.at(-1).type, "status");
+  updated.fire(6, { url: "https://app.langdock.com/" });
+  assert.deepEqual(JSON.parse(JSON.stringify(messages.at(-1))), { type: "closed", chat });
+  const count = messages.length;
+  disconnects[0].fire();
+  reconnect();
+  assert.equal(messages.length, count);
 });
 
 test("Langdock visible controls determine status and hidden pages are unknown", () => {

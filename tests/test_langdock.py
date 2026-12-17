@@ -76,8 +76,25 @@ class LangdockTests(unittest.TestCase):
                         break
                     time.sleep(0.02)
                 self.assertEqual(broker.registry.view()[0]["state"], "unknown")
-                broker.registry.remove(view["id"])
+                send(writer, {"type": "closed", "chat": CHAT})
+                for _ in range(100):
+                    if broker.registry.view()[0]["id"] is None:
+                        break
+                    time.sleep(0.02)
+                self.assertIsNone(broker.registry.view()[0]["id"])
                 self.assertFalse(broker.handle_press(view)["ok"])
+                send(writer, {"type": "status", "chat": CHAT, "state": "idle", "probe": "send"})
+                for _ in range(100):
+                    if broker.registry.view()[0]["state"] == "idle":
+                        break
+                    time.sleep(0.02)
+                self.assertEqual(broker.registry.view()[0]["state"], "idle")
+                send(writer, {"type": "status", "chat": CHAT, "state": "unknown", "probe": "closed"})
+                for _ in range(100):
+                    if broker.registry.view()[0]["id"] is None:
+                        break
+                    time.sleep(0.02)
+                self.assertIsNone(broker.registry.view()[0]["id"])
                 self.assertFalse(
                     focus({"process": {"pid": os.getpid()}, "windowToken": "https://evil.test"}, root)["ok"]
                 )
@@ -99,6 +116,21 @@ class LangdockTests(unittest.TestCase):
                 with self.subTest(chat=chat, state=state), self.assertRaises(ValueError):
                     host.sync(chat, state, "hidden")
             request.assert_not_called()
+
+    def test_close_cannot_remove_another_producer(self):
+        with tempfile.TemporaryDirectory() as td:
+            broker = Broker(td, mock=True, probe=lambda _: True)
+            host = NativeHost(io.BytesIO(), io.BytesIO(), td)
+            key = "langdock-" + CHAT.replace("-", "")
+            broker.registry.upsert({"id": key, "process": host.process})
+            broker.registry.snapshot(key, {"status": "idle", "producer": "new-host", "seq": 1})
+            host.sessions[CHAT] = 1
+            with patch(
+                "ocdeck.langdock.request",
+                side_effect=lambda method, path, body, **_: broker.dispatch(method, path, body),
+            ):
+                host.remove(CHAT)
+            self.assertEqual(broker.registry.view()[0]["id"], key)
 
 
 if __name__ == "__main__":

@@ -160,6 +160,14 @@ class Registry:
                     self.generations[slot] += 1
                     self.slots[slot], candidate["slot"] = candidate["id"], slot
 
+    def remove_owned(self, key, process, producer):
+        with self.lock:
+            record = self.records.get(key)
+            if not record or record["process"] != process or record["producer"] != producer:
+                return False
+            self.remove(key)
+            return True
+
     def sweep(self):
         with self.lock:
             for key, record in list(self.records.items()):
